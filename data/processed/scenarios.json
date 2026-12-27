@@ -1,0 +1,112 @@
+{
+ "Bugünkü sistem": {
+  "kesinti_olasiligi": 0.0,
+  "ort_kesinti_gwh": 0.0,
+  "p95_kesinti_gwh": 0.0,
+  "ort_kesinti_saati": 0.0,
+  "en_buyuk_acik_gw": 0.0,
+  "en_uzun_kesinti_saat": 0,
+  "ort_gergin_saat": 1.09,
+  "ort_zirve_talep_gw": 58.16478760764747,
+  "karsilanan_talep_pct": 100.0
+ },
+ "Aşırı sıcak dalgası": {
+  "kesinti_olasiligi": 0.11,
+  "ort_kesinti_gwh": 3.866890865122294,
+  "p95_kesinti_gwh": 3.0032662132483656,
+  "ort_kesinti_saati": 4.14,
+  "en_buyuk_acik_gw": 3.856688916914956,
+  "en_uzun_kesinti_saat": 22,
+  "ort_gergin_saat": 34.59,
+  "ort_zirve_talep_gw": 64.66922475288793,
+  "karsilanan_talep_pct": 99.99889904568337
+ },
+ "Kuraklık": {
+  "kesinti_olasiligi": 0.07,
+  "ort_kesinti_gwh": 0.9324375790766314,
+  "p95_kesinti_gwh": 2.198028264380701,
+  "ort_kesinti_saati": 1.32,
+  "en_buyuk_acik_gw": 2.180961584784954,
+  "en_uzun_kesinti_saat": 17,
+  "ort_gergin_saat": 19.52,
+  "ort_zirve_talep_gw": 58.16478760764747,
+  "karsilanan_talep_pct": 99.99973296567426
+ },
+ "Kış gaz kesintisi": {
+  "kesinti_olasiligi": 0.21,
+  "ort_kesinti_gwh": 18.30930260594991,
+  "p95_kesinti_gwh": 126.8739928591403,
+  "ort_kesinti_saati": 14.0,
+  "en_buyuk_acik_gw": 4.660959900690209,
+  "en_uzun_kesinti_saat": 78,
+  "ort_gergin_saat": 63.79,
+  "ort_zirve_talep_gw": 58.16478760764747,
+  "karsilanan_talep_pct": 99.99476517179477
+ },
+ "Rüzgârsız ve kapalı kış": {
+  "kesinti_olasiligi": 0.0,
+  "ort_kesinti_gwh": 0.0,
+  "p95_kesinti_gwh": 0.0,
+  "ort_kesinti_saati": 0.0,
+  "en_buyuk_acik_gw": 0.0,
+  "en_uzun_kesinti_saat": 0,
+  "ort_gergin_saat": 1.09,
+  "ort_zirve_talep_gw": 58.16478760764747,
+  "karsilanan_talep_pct": 100.0
+ },
+ "Talep sıçraması": {
+  "kesinti_olasiligi": 0.9,
+  "ort_kesinti_gwh": 328.71379629907193,
+  "p95_kesinti_gwh": 1233.0045810406555,
+  "ort_kesinti_saati": 209.88,
+  "en_buyuk_acik_gw": 8.267358704752722,
+  "en_uzun_kesinti_saat": 135,
+  "ort_gergin_saat": 748.49,
+  "ort_zirve_talep_gw": 68.8895057487946,
+  "karsilanan_talep_pct": 99.92156300845237
+ },
+ "Birleşik yaz krizi": {
+  "kesinti_olasiligi": 1.0,
+  "ort_kesinti_gwh": 1395.9485691641082,
+  "p95_kesinti_gwh": 2404.892207358721,
+  "ort_kesinti_saati": 287.47,
+  "en_buyuk_acik_gw": 14.782690901692993,
+  "en_uzun_kesinti_saat": 314,
+  "ort_gergin_saat": 321.51,
+  "ort_zirve_talep_gw": 64.66922475288793,
+  "karsilanan_talep_pct": 99.60255521642395
+ },
+ "Birleşik kriz + önlemler": {
+  "kesinti_olasiligi": 0.79,
+  "ort_kesinti_gwh": 288.13305353109865,
+  "p95_kesinti_gwh": 834.9058286865176,
+  "ort_kesinti_saati": 109.79,
+  "en_buyuk_acik_gw": 9.732001411299674,
+  "en_uzun_kesinti_saat": 109,
+  "ort_gergin_saat": 280.39,
+  "ort_zirve_talep_gw": 64.66922475288793,
+  "karsilanan_talep_pct": 99.91796475770569
+ },
+ "Aşırı sıcak dalgası (talep %7 düşük)": {
+  "kesinti_olasiligi": 0.0,
+  "ort_kesinti_gwh": 0.0,
+  "p95_kesinti_gwh": 0.0,
+  "ort_kesinti_saati": 0.0,
+  "en_buyuk_acik_gw": 0.0,
+  "en_uzun_kesinti_saat": 0,
+  "ort_gergin_saat": 1.4,
+  "ort_zirve_talep_gw": 60.14237902018578,
+  "karsilanan_talep_pct": 100.0
+ },
+ "Birleşik yaz krizi (talep %7 düşük)": {
+  "kesinti_olasiligi": 0.94,
+  "ort_kesinti_gwh": 498.6303346177731,
+  "p95_kesinti_gwh": 1254.13362874502,
+  "ort_kesinti_saati": 186.21,
+  "en_buyuk_acik_gw": 10.551910094375605,
+  "en_uzun_kesinti_saat": 162,
+  "ort_gergin_saat": 263.34,
+  "ort_zirve_talep_gw": 60.14237902018578,
+  "karsilanan_talep_pct": 99.8473477779171
+ }
+}

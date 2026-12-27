@@ -1,0 +1,55 @@
+# GridShield
+
+Türkiye elektrik şebekesinin aşırı sıcaklara, kuraklığa, yakıt kesintisine ve talep artışına ne kadar dayanabildiğini saat saat simüle eder. Her senaryo, 2006-2025 arasındaki 20 yılın gerçek havası ve rastgele santral arızalarıyla 100 kez denenir.
+
+## Çalıştırma
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m streamlit run app.py
+```
+
+Uygulamanın kullandığı veriler `data/processed` içinde hazırdır; indirme gerekmez.
+
+## Yeniden üretme
+
+| Komut (`.venv\Scripts\python` ile) | Ne yapar? |
+|---|---|
+| `-m gridshield.data` | Ham verileri indirir (yaklaşık 180 MB) ve işler |
+| `-m gridshield.model` | Talep, rüzgâr ve güneş modellerini kurar, sınar |
+| `-m gridshield.scenarios` | Hazır senaryoları çalıştırır, karşılaştırma dosyasını yazar |
+| `-m pytest` | Testleri çalıştırır |
+
+Sıra önemlidir: her adım bir öncekinin çıktısını kullanır. ENTSO-E saatlik yük verisi yeniden dağıtılamadığı için depoda yoktur; modeli yeniden kurmak isteyenler ilk komutla kendileri indirir.
+
+## Sonuçlar
+
+Sayılar tahmin değil, senaryolar arası karşılaştırma içindir.
+
+| Senaryo | Kesinti görülen deneme | Ortalama açık (GWh/yıl) | En büyük açık (GW) |
+|---|---|---|---|
+| Bugünkü sistem | %0 | 0 | 0 |
+| Aşırı sıcak dalgası (+5 °C, 14 gün) | %11 | 3,9 | 3,9 |
+| Kuraklık (su %40 az) | %7 | 0,9 | 2,2 |
+| Kış gaz kesintisi (gazın yarısı, -5 °C) | %21 | 18,3 | 4,7 |
+| Rüzgârsız ve kapalı kış | %0 | 0 | 0 |
+| Talep sıçraması (+%15 ve 2 GW) | %90 | 329 | 8,3 |
+| Birleşik yaz krizi | %100 | 1.396 | 14,8 |
+| Birleşik kriz + önlemler | %79 | 288 | 9,7 |
+
+Sıcak dalgasındaki açığın neredeyse tamamı 2025 havasından gelir: zaten rekor sıcak geçen bir temmuza 5 °C daha eklenir. Diğer yıllarda aynı dalga çok az kesinti üretir ya da hiç üretmez.
+
+Sonuçlar talep düzeyine çok duyarlıdır: talep %7 düşük alınırsa sıcak dalgasındaki kesinti tamamen kaybolur, birleşik krizdeki açık 499 GWh'ye iner. Talep modeli en sıcak günleri fazla bulduğu için sıcak dalgası sonuçları kötümser tarafta sayılmalıdır.
+
+Yöntem, varsayımlar ve sınırlar: [docs/YONTEM.md](docs/YONTEM.md)
+
+## Lisans ve veri kaynakları
+
+Kod [MIT lisansı](LICENSE) ile paylaşılır. Bu lisans `data/` klasöründeki verileri kapsamaz; onlar kaynaklarının koşullarına bağlıdır:
+
+- **Ember:** `ember_monthly.csv` ve `ember_yearly.csv`, [Ember](https://ember-energy.org/data/electricity-data/) verisinden Türkiye seçilip düzenlenerek üretildi. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **NASA POWER:** `weather.parquet`, sekiz noktanın verisi birleştirilip ağırlıklandırılarak üretildi. These data were obtained from the NASA Langley Research Center (LaRC) POWER Project funded through the NASA Earth Science/Applied Science Program. [Kaynak gösterme](https://power.larc.nasa.gov/docs/referencing/).
+- **ENTSO-E:** Saatlik yük verisi yalnızca model kurulurken kullanılır ve depoda bulunmaz. İndirenler [ENTSO-E kullanım koşullarına](https://www.entsoe.eu/about/legal-and-regulatory/disclaimer) uymalıdır.
+
+Bu bağımsız bir çalışmadır; adı geçen kurumlarla bağlantısı yoktur ve onlar tarafından onaylanmamıştır. Sonuçlar resmî değerlendirme değildir; işletme, yatırım veya güvenlik kararlarında kullanılmamalıdır.

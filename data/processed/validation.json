@@ -1,0 +1,28 @@
+{
+ "demand_hourly": {
+  "train_mape": 4.057005363692831,
+  "test_mape": 3.7563664126093173,
+  "naive_mape": 5.08163665236594,
+  "test_peak_model": 43981.2198858127,
+  "test_peak_obs": 45025.31
+ },
+ "demand_2025": {
+  "k_cool": 1.2297797967308721,
+  "k_heat": 1.341462602317366,
+  "monthly_mape": 1.1888224038465713,
+  "monthly_mape_uncalibrated": 1.6304962264638494,
+  "peak_model_gw": 63.076033222684316,
+  "peak_time": "2025-07-23 15:00:00",
+  "peak_ember_gw": 59.0
+ },
+ "wind_2024_2025": {
+  "monthly_mape": 6.537715283870839,
+  "total_bias_pct": 5.58494689999085,
+  "mean_cf": 0.3499689709032356
+ },
+ "solar_2024_2025": {
+  "monthly_mape": 18.36844509553466,
+  "total_bias_pct": 14.527407524573821,
+  "mean_cf": 0.20160504809938593
+ }
+}
