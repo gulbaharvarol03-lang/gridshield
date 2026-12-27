@@ -36,11 +36,24 @@ Sayılar tahmin değil, senaryolar arası karşılaştırma içindir.
 | Rüzgârsız ve kapalı kış | %0 | 0 | 0 |
 | Talep sıçraması (+%15 ve 2 GW) | %90 | 329 | 8,3 |
 | Birleşik yaz krizi | %100 | 1.396 | 14,8 |
-| Birleşik kriz + önlemler | %79 | 288 | 9,7 |
+| Birleşik kriz + önlemler | %79 | 476 | 11,7 |
 
 Sıcak dalgasındaki açığın neredeyse tamamı 2025 havasından gelir: zaten rekor sıcak geçen bir temmuza 5 °C daha eklenir. Diğer yıllarda aynı dalga çok az kesinti üretir ya da hiç üretmez.
 
 Sonuçlar talep düzeyine çok duyarlıdır: talep %7 düşük alınırsa sıcak dalgasındaki kesinti tamamen kaybolur, birleşik krizdeki açık 499 GWh'ye iner. Talep modeli en sıcak günleri fazla bulduğu için sıcak dalgası sonuçları kötümser tarafta sayılmalıdır.
+
+### Hangi önlem işe yarar?
+
+5 GW eklendiğinde açıktaki azalma. En iyi önlem krize göre değişir:
+
+| Kriz | Batarya | Güneş | Rüzgâr | Talep azaltma |
+|---|---|---|---|---|
+| Aşırı sıcak dalgası | %76 | %78 | %68 | %85 |
+| Kış gaz kesintisi | %45 | %25 | %72 | %66 |
+| Talep sıçraması | %35 | %38 | %51 | %56 |
+| Birleşik yaz krizi | %4 | %22 | %19 | %18 |
+
+Batarya 4 saatlik, talep azaltma günde en çok 4 saatliktir. Eşit güç eşit maliyet demek değildir; maliyet hesaba katılmaz. Uygulamadaki "Hangi önlem işe yarar?" sekmesi aynı karşılaştırmayı istediğin senaryo için yapar.
 
 Yöntem, varsayımlar ve sınırlar: [docs/YONTEM.md](docs/YONTEM.md)
 

@@ -23,7 +23,7 @@
  },
  "Kuraklık": {
   "kesinti_olasiligi": 0.07,
-  "ort_kesinti_gwh": 0.9324375790766314,
+  "ort_kesinti_gwh": 0.932437579076631,
   "p95_kesinti_gwh": 2.198028264380701,
   "ort_kesinti_saati": 1.32,
   "en_buyuk_acik_gw": 2.180961584784954,
@@ -78,14 +78,14 @@
  },
  "Birleşik kriz + önlemler": {
   "kesinti_olasiligi": 0.79,
-  "ort_kesinti_gwh": 288.13305353109865,
-  "p95_kesinti_gwh": 834.9058286865176,
-  "ort_kesinti_saati": 109.79,
-  "en_buyuk_acik_gw": 9.732001411299674,
-  "en_uzun_kesinti_saat": 109,
+  "ort_kesinti_gwh": 475.63266271866627,
+  "p95_kesinti_gwh": 1221.1603969026846,
+  "ort_kesinti_saati": 125.72,
+  "en_buyuk_acik_gw": 11.732001411299674,
+  "en_uzun_kesinti_saat": 143,
   "ort_gergin_saat": 280.39,
   "ort_zirve_talep_gw": 64.66922475288793,
-  "karsilanan_talep_pct": 99.91796475770569
+  "karsilanan_talep_pct": 99.86458117091726
  },
  "Aşırı sıcak dalgası (talep %7 düşük)": {
   "kesinti_olasiligi": 0.0,

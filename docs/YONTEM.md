@@ -48,6 +48,7 @@ Aşağıdakiler ölçüm değil, proje varsayımıdır (`gridshield/simulate.py`
 | Sıcakta kayıp | 20 °C üstünde %0,2/°C | 15 °C üstünde %0,6/°C |
 
 - Hidroliğin aynı anda en çok %75'i çalışır; haftalık suyun %25'i kaydırılamaz.
+- Talep azaltma günde en çok 4 saat tam güçle kullanılır (arayüzden değiştirilebilir).
 - İthalat sınırı 1,35 GW'tır ([Ember](https://ember-energy.org/tr/analizler/turkiye-enterkonneksiyon-sayesinde-20-ayda-500-milyon-dolarlik-elektrik-ihrac-etti/)). İhracat yoktur.
 - Şehirlerin talep, rüzgâr ve güneş ağırlıkları `gridshield/data.py` içindedir.
 
@@ -57,4 +58,5 @@ Aşağıdakiler ölçüm değil, proje varsayımıdır (`gridshield/simulate.py`
 - Hava yılı ile su yılı ayrı seçilir; sıcak ve kurak yılların birlikte gelme eğilimi yalnızca senaryoyla verilir.
 - Barajlardan kriz anında fazladan su bırakılması hesaba katılmaz; bu, uzun krizlerde açığı büyütür.
 - Su en zor saatlere yayıldığı için açık küçük ama uzun görünebilir. Kesinti saatinden çok GWh değeri anlamlıdır.
-- Talep azaltmanın süre sınırı yoktur; etkisi iyimserdir.
+- Talep azaltma günün ilk açık saatinden başlar; en kötü saate saklanmaz. Ertelenen tüketimin sonradan geri gelmesi hesaba katılmaz.
+- Önlem karşılaştırması eşit güce göredir; maliyet, kurulum süresi ve bağlantı kısıtı içermez.
