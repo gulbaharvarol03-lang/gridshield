@@ -1,4 +1,4 @@
-# GridShield
+# Şebeke Kalkanı
 
 Türkiye elektrik şebekesinin aşırı sıcaklara, kuraklığa, yakıt kesintisine ve talep artışına ne kadar dayanabildiğini saat saat simüle eder. Her senaryo, 2006-2025 arasındaki 20 yılın gerçek havası ve rastgele santral arızalarıyla 100 kez denenir.
 

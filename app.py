@@ -1,4 +1,4 @@
-"""GridShield arayüzü. Çalıştırma: streamlit run app.py"""
+"""Şebeke Kalkanı arayüzü. Çalıştırma: streamlit run app.py"""
 import json
 import threading
 
@@ -82,7 +82,7 @@ def to_csv(df, index=False):
 def table(df, file, index=False):
     """Tabloyu ve altında CSV indirme düğmesini gösterir."""
     st.dataframe(df, hide_index=not index)
-    st.download_button("CSV indir", to_csv(df, index), f"gridshield_{file}.csv", "text/csv", key=f"csv-{file}",
+    st.download_button("CSV indir", to_csv(df, index), f"sebeke_kalkani_{file}.csv", "text/csv", key=f"csv-{file}",
                        icon=":material/download:", on_click="ignore")
 
 
@@ -408,7 +408,7 @@ def trust_tab():
 Kaynaklar: ENTSO-E Power Statistics, Ember, NASA POWER, TEİAŞ (İSO Enerji Masası bültenleri); bölgeler için Peker, Kocaman ve Kara (2018), WRI, geoBoundaries. Ayrıntılar `docs/YONTEM.md` dosyasında.""")
 
 
-st.set_page_config("GridShield", ":material/bolt:", layout="wide")
+st.set_page_config("Şebeke Kalkanı", ":material/bolt:", layout="wide")
 st.html(CSS)
 top = st.container()  # manzara senaryoya bağlı; seçimlerden sonra doldurulur
 preset = st.pills("Hangi krizi deneyelim?", list(PRESETS), default="Aşırı sıcak dalgası", required=True, key="kriz",

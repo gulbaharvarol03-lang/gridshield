@@ -1,1 +1,1 @@
-"""GridShield: Türkiye elektrik şebekesi dayanıklılık simülasyonu."""
+"""Şebeke Kalkanı: Türkiye elektrik şebekesi dayanıklılık simülasyonu."""

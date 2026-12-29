@@ -141,7 +141,7 @@ def hero(sc):
 <path d="{wires}" fill="none" stroke="#0a1029" stroke-width="1.6"/>
 <path class="gs-current" d="{wires}" fill="none" stroke="#fff3b8" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 146"/>{snow}</svg>"""
     image = base64.b64encode(svg.encode()).decode()
-    return f"""<div class="gs-hero" style="background:{top}"><img alt="" src="data:image/svg+xml;base64,{image}"><div class="gs-copy"><h1>GridShield</h1><p>Türkiye'nin elektriği sıcak dalgasına, kuraklığa veya yakıt kesintisine dayanır mı? Bir kriz seç, 20 yılın gerçek havasıyla 100 kez deneyelim.</p></div></div>"""
+    return f"""<div class="gs-hero" style="background:{top}"><img alt="" src="data:image/svg+xml;base64,{image}"><div class="gs-copy"><h1>Şebeke Kalkanı</h1><p>Türkiye'nin elektriği sıcak dalgasına, kuraklığa veya yakıt kesintisine dayanır mı? Bir kriz seç, 20 yılın gerçek havasıyla 100 kez deneyelim.</p></div></div>"""
 
 
 def verdict(short, years):
