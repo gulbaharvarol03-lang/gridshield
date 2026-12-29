@@ -8,6 +8,8 @@ import streamlit as st
 
 from gridshield.data import OUT
 from gridshield.measures import MIX, SIZES, compare
+from gridshield.build_regions import GEO
+from gridshield.regions import LINE_USE, assess, load_regions
 from gridshield.scenarios import PRESETS
 from gridshield.simulate import Scenario, run
 
@@ -36,6 +38,16 @@ def simulate(sc):
 @st.cache_data(max_entries=10, show_spinner="Önlemler tek tek deneniyor, birkaç saniye sürer…")
 def compare_measures(sc):
     return compare(sc)
+
+
+@st.cache_data(max_entries=10, show_spinner="Bölgeler ve hatlar hesaplanıyor, birkaç saniye sürer…")
+def assess_regions(sc, line_use, region, share):
+    return assess(sc, line_use, region, share)
+
+
+@st.cache_data
+def provinces():
+    return json.loads(GEO.read_text(encoding="utf-8"))
 
 
 def style(fig, title, ytitle, height=380):
@@ -185,6 +197,81 @@ def measures_tab(sc):
 - Güneş ve rüzgâr yıl boyunca enerji üretir; batarya ve talep azaltma yalnızca açık anında devreye girer.""")
 
 
+def region_map(r, table):
+    g, geo, w = load_regions(), provinces(), r.worst
+    ids = [f["id"] for f in geo["features"]]
+    of = [f["properties"]["bolge"] for f in geo["features"]]
+    t = table.set_index("bolge")
+    pct = lambda v: ("-%" if round(v) < 0 else "%") + tr(abs(v))
+    fig = go.Figure(go.Choropleth(
+        geojson=geo, locations=ids, z=[t.yedek_pct[b] for b in of], zmin=0, zmax=200, reversescale=True,
+        colorscale=[[0, "#cce3fd"], [0.5, "#84b9f3"], [1, "#519ced"]], marker=dict(line=dict(color="white", width=0.5)),
+        colorbar=dict(title="Yedek (%)", thickness=12, len=0.6, tickvals=[0, 50, 100, 150, 200],
+                      ticktext=["0", "50", "100", "150", "200+"]),
+        customdata=[[b, pct(t.yedek_pct[b]), tr(t.acik_gwh[b], 1)] for b in of],
+        hovertemplate="<b>%{customdata[0]}</b><br>En dar saatte yedek: %{customdata[1]}<br>Açık: %{customdata[2]} GWh/yıl<extra></extra>"))
+    seen = set()
+    for (a, b, _), flow, limit in zip(g["corridors"], w["flow"], w["limit"]):
+        full = abs(flow) > 0.99 * limit
+        ends = g["centre"][[a, b]]
+        fig.add_scattergeo(lat=ends[:, 0], lon=ends[:, 1], mode="lines", hoverinfo="skip",
+                           line=dict(color=CRITICAL if full else MUTED, width=1 + 1.2 * abs(flow)),
+                           name="Sınıra dayanan hatlar" if full else "Hatlar (kalınlık: akış)",
+                           legendgroup=str(full), showlegend=full not in seen)
+        seen.add(full)
+    fig.add_scattergeo(lat=g["centre"][:, 0], lon=g["centre"][:, 1], mode="markers+text", hoverinfo="skip", showlegend=False,
+                       marker=dict(size=9, color=INK, line=dict(color="white", width=2)),
+                       text=[f"<b>{n} {pct(t.yedek_pct[n])}</b>" for n in g["names"]],
+                       textposition=["bottom center" if n in ("Akdeniz", "Güneydoğu Anadolu") else "top center" for n in g["names"]],
+                       textfont=dict(color=INK, size=12))
+    fig.update_geos(visible=False, bgcolor="white", projection_type="mercator",
+                    lonaxis_range=[25.4, 45.1], lataxis_range=[35.4, 42.5])
+    fig.update_layout(height=400, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="white", font=dict(color=MUTED, size=13),
+                      legend=dict(orientation="h", y=0, yanchor="top"))
+    return fig
+
+
+def regions_tab(sc):
+    names = load_regions()["names"]
+    c = st.columns(3)
+    region = c[0].selectbox("Santralleri devre dışı kalan bölge", ["Yok", *names])
+    share = c[1].slider("Devre dışı kömür ve gaz", 0, 100, 50, 5, "%d%%", disabled=region == "Yok",
+                        help="Soldaki olay süresince geçerlidir") / 100
+    use = c[2].slider("Hatların kullanılabilen payı", 40, 100, round(100 * LINE_USE), 5, "%d%%",
+                      help="Hatlar, biri devre dışı kalırsa diğerleri yükü taşıyabilsin diye tam kapasiteyle kullanılmaz") / 100
+    r = assess_regions(sc, use, None if region == "Yok" else region, share if region != "Yok" else 0.0)
+    t = r.table().sort_values("yedek_pct")
+    total = t.acik_gwh.sum()
+    by_lines = max(total - r.national_gwh, 0)
+    if total < 0.05:
+        st.success("Hiçbir bölgede kayda değer açık yok.", icon=":material/check_circle:")
+    elif by_lines > 0.05 * total:
+        hit = t.loc[t.acik_gwh.idxmax(), "bolge"]
+        st.error(f"Yılda ortalama {tr(total, 1)} GWh açık var. Bunun {tr(by_lines, 1)} GWh'lik kısmında ülkede yeterli "
+                 f"elektrik var, ama hatlar taşımaya yetmiyor. En çok etkilenen: {hit}.", icon=":material/warning:")
+    else:
+        st.error(f"Yılda ortalama {tr(total, 1)} GWh açık var. Asıl sorun hatlar değil, ülke genelinde üretimin yetmemesi: "
+                 "açık bütün bölgelere yayılıyor.", icon=":material/warning:")
+    st.markdown("**Hangi bölge daha kırılgan?** Koyu renk: en dar saatte daha az yedek")
+    st.plotly_chart(region_map(r, t))
+    w = r.worst
+    st.caption(f"Yedek: bölgenin kendi üretimi ve gelen hatların, talebini aşan kısmı. Hatlar en zor saati gösterir: "
+               f"{w['time']:%d.%m %H:%M}, {w['weather_year']} havası. İl sınırları © OpenStreetMap katkıcıları, geoBoundaries.")
+    st.dataframe(pd.DataFrame({"Bölge": t.bolge, "Yedek (%)": t.yedek_pct.round(0), "Açık (GWh/yıl)": t.acik_gwh.round(1),
+                               "Açık veren saat (yıl ort.)": t.acik_saat.round(1),
+                               "Açık olasılığı (%)": (100 * t.olasilik).round(0)}), hide_index=True)
+    with st.expander("En zor saatte bölgeler arası akış"):
+        st.dataframe(pd.DataFrame([
+            (names[a if f >= 0 else b], names[b if f >= 0 else a], round(abs(f), 1), round(m, 1), round(100 * abs(f) / m))
+            for (a, b, _), f, m in zip(load_regions()["corridors"], w["flow"], w["limit"])],
+            columns=["Nereden", "Nereye", "Akış (GW)", "Sınır (GW)", "Doluluk (%)"])
+            .sort_values("Doluluk (%)", ascending=False), hide_index=True)
+    st.markdown("""
+- Bu bir yer tahmini değil, **hangi bölgenin hatlara ne kadar bağımlı olduğunun** göstergesidir.
+- Hatlar ve santrallerin bölgelere dağılımı 2016 verisidir; sonradan yapılan hatlar yoktur. Güneşin ve ithalatın dağılımı varsayımdır.
+- Yalnızca bölgeler arası hatlar sınanır; bölge içindeki hat ve trafo arızaları görülmez.""")
+
+
 def compare_tab():
     d = pd.DataFrame(json.loads((OUT / "scenarios.json").read_text(encoding="utf-8"))).T
     o = d.ort_kesinti_gwh.iloc[::-1]
@@ -218,11 +305,11 @@ def trust_tab():
     st.markdown("""
 **Sonuçları okurken**
 - Model bir kesinti tahmini değil, senaryoları karşılaştırma aracıdır.
-- Türkiye tek nokta sayılır; iletim hattı arızası ve bölgesel kesinti görülmez.
+- "Bölgeler" dışındaki sekmelerde Türkiye tek nokta sayılır, hat sınırları görülmez.
 - Santral arıza, bakım ve sıcaklık kaybı oranları ölçüm değil, proje varsayımıdır.
 - Su, haftanın en zor saatlerine yayılır. Açık bu yüzden küçük ama uzun görünebilir; kesinti saatinden çok GWh değerine bakın.
 
-Kaynaklar: ENTSO-E Power Statistics, Ember, NASA POWER. Ayrıntılar `docs/YONTEM.md` dosyasında.""")
+Kaynaklar: ENTSO-E Power Statistics, Ember, NASA POWER; bölgeler için Peker, Kocaman ve Kara (2018), WRI, geoBoundaries. Ayrıntılar `docs/YONTEM.md` dosyasında.""")
 
 
 st.set_page_config("GridShield", ":material/bolt:", layout="wide")
@@ -231,9 +318,9 @@ st.write("Türkiye elektrik şebekesi sıcak dalgasına, kuraklığa veya yakıt
          "Senaryoyu soldan seç; 20 yılın gerçek havası ve rastgele santral arızalarıyla 100 kez denensin.")
 scenario = controls()
 # Yalnızca açık sekme hesaplanır
-tabs = st.tabs(["Sonuç", "Hangi önlem işe yarar?", "Senaryoları karşılaştır", "Modele ne kadar güvenilir?"],
+tabs = st.tabs(["Sonuç", "Hangi önlem işe yarar?", "Bölgeler", "Senaryoları karşılaştır", "Modele ne kadar güvenilir?"],
                key="sekme", on_change="rerun")
-for tab, show in zip(tabs, (lambda: result_tab(scenario), lambda: measures_tab(scenario), compare_tab, trust_tab)):
+for tab, show in zip(tabs, (lambda: result_tab(scenario), lambda: measures_tab(scenario), lambda: regions_tab(scenario), compare_tab, trust_tab)):
     if tab.open:
         with tab:
             show()

@@ -20,6 +20,19 @@ Open Power System Data Türkiye'yi içermez. EPİAŞ üyelik, ENTSO-E API'si ki�
 
 Bütün senaryolar aynı rastgele arızaları kullanır; aradaki fark şanstan değil senaryodan gelir.
 
+## Bölgesel hesap
+
+`gridshield/regions.py`, ulusal modelin saatlik sonucunu yedi bölgeye paylaştırır ve bölgeler arası hatların yetip yetmediğine bakar.
+
+- **Talep:** Bölge payları, 2016 verisinin ay ve saat ortalamasıdır; düzey ulusal modelden gelir.
+- **Kömür, gaz, hidrolik, rüzgâr:** 2016 kurulu güç payları. Kömürün yeri WRI listesinden, kalan termik doğal gaz sayılır.
+- **Hatlar:** Bölge sınırını geçen 400 kV hatların ısıl sınırları toplanır, %70'i kullanılabilir sayılır (arayüzden değiştirilebilir). Türü yazılmamış tek hat en düşük sınırla alınır.
+- **En az açık:** Her saatte 127 bölge grubunun her biri için "talep - üretim - gelen hatlar" hesaplanır; en büyüğü en az açıktır. Testte doğrusal programla aynı sonucu verir. Hat sınırı kaldırılınca ulusal modelin sonucu elde edilir.
+- **Açığın dağılımı:** Darboğazın gerisindeki bölgelere tüketim oranında yazılır.
+- **Yedek (%):** Bölgenin üretimi ve gelen hatların toplamı talebi ne kadar aşıyor? Yılın en dar saati, 100 denemenin ortalaması. Komşularda verecek elektrik olduğu varsayılır.
+
+Varsayımlar: güneşin %50'si İç Anadolu, %20'si Güneydoğu, %15'i Ege, %15'i Akdeniz; ithalatın %48'i Marmara, %52'si Karadeniz; jeotermal Ege; batarya ve talep azaltma tüketim oranında.
+
 ## Sınama
 
 | Ne? | Sonuç |
@@ -54,7 +67,8 @@ Aşağıdakiler ölçüm değil, proje varsayımıdır (`gridshield/simulate.py`
 
 ## Sınırlar
 
-- Türkiye tek nokta sayılır: iletim hattı arızası, bölgesel kesinti, frekans ve gerilim sorunları görülmez.
+- Ana modelde Türkiye tek nokta sayılır; hat sınırları yalnızca bölgesel hesapta vardır. Tek tek hat arızası, bölge içi kısıt, frekans ve gerilim sorunları görülmez.
+- Bölgesel hesap 2016 hat ve santral dağılımını kullanır; sonradan yapılan hat ve santraller payları değiştirmiş olabilir. Akış yalnızca kapasiteyle sınırlıdır, elektriğin hatlara fiziksel dağılımı hesaplanmaz; bu, açığı küçük gösterebilir. Barajlar ulusal ihtiyaca göre çalışır, bölgesel darboğaza göre yeniden ayarlanmaz; bu ise açığı büyütebilir.
 - Hava yılı ile su yılı ayrı seçilir; sıcak ve kurak yılların birlikte gelme eğilimi yalnızca senaryoyla verilir.
 - Barajlardan kriz anında fazladan su bırakılması hesaba katılmaz; bu, uzun krizlerde açığı büyütür.
 - Su en zor saatlere yayıldığı için açık küçük ama uzun görünebilir. Kesinti saatinden çok GWh değeri anlamlıdır.

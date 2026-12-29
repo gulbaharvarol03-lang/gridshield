@@ -18,6 +18,7 @@ Uygulamanın kullandığı veriler `data/processed` içinde hazırdır; indirme 
 |---|---|
 | `-m gridshield.data` | Ham verileri indirir (yaklaşık 180 MB) ve işler |
 | `-m gridshield.model` | Talep, rüzgâr ve güneş modellerini kurar, sınar |
+| `-m gridshield.build_regions "<dosya>"` | Bölge verisini ve il sınırlarını üretir (isteğe bağlı; dosya aşağıdaki şebeke veri setindedir, elle indirilir) |
 | `-m gridshield.scenarios` | Hazır senaryoları çalıştırır, karşılaştırma dosyasını yazar |
 | `-m pytest` | Testleri çalıştırır |
 
@@ -55,6 +56,19 @@ Sonuçlar talep düzeyine çok duyarlıdır: talep %7 düşük alınırsa sıcak
 
 Batarya 4 saatlik, talep azaltma günde en çok 4 saatliktir. Eşit güç eşit maliyet demek değildir; maliyet hesaba katılmaz. Uygulamadaki "Hangi önlem işe yarar?" sekmesi aynı karşılaştırmayı istediğin senaryo için yapar.
 
+### Hangi bölge daha kırılgan?
+
+"Bölgeler" sekmesi Türkiye'yi yedi bölgeye ayırır ve elektriğin bölgeler arasında taşınıp taşınamadığını sınar. Hatların %70'i kullanılabilir sayıldığında:
+
+| Durum | Toplam açık (GWh/yıl) | Hatlar yüzünden | En çok etkilenen |
+|---|---|---|---|
+| Bugünkü sistem | 0 | 0 | - |
+| Aşırı sıcak dalgası | 3,9 | 0 | Bütün bölgeler |
+| Bugünkü sistem, temmuzda 14 gün Marmara'daki kömür ve gazın yarısı yok | 1,8 | 1,3 | Marmara |
+| Aynısı, dörtte üçü yok | 67,8 | 50,5 | Marmara |
+
+Bu bir yer tahmini değildir: hat verisi 2016'dan kalmadır, güneşin bölgelere dağılımı varsayımdır.
+
 Yöntem, varsayımlar ve sınırlar: [docs/YONTEM.md](docs/YONTEM.md)
 
 ## Lisans ve veri kaynakları
@@ -63,6 +77,8 @@ Kod [MIT lisansı](LICENSE) ile paylaşılır. Bu lisans `data/` klasöründeki 
 
 - **Ember:** `ember_monthly.csv` ve `ember_yearly.csv`, [Ember](https://ember-energy.org/data/electricity-data/) verisinden Türkiye seçilip düzenlenerek üretildi. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **NASA POWER:** `weather.parquet`, sekiz noktanın verisi birleştirilip ağırlıklandırılarak üretildi. These data were obtained from the NASA Langley Research Center (LaRC) POWER Project funded through the NASA Earth Science/Applied Science Program. [Kaynak gösterme](https://power.larc.nasa.gov/docs/referencing/).
+- **Şebeke:** `regions.json`, Peker, Kocaman ve Kara'nın (2018) [azaltılmış Türkiye şebekesi veri setinden](https://doi.org/10.17632/dv3vjnwwf9.1) (CC BY 4.0) ve kömür santrallerinin yeri için [WRI Global Power Plant Database](https://github.com/wri/global-power-plant-database)'den (CC BY 4.0) bölge toplamlarına indirgenerek üretildi. Ham dosyalar depoda yoktur.
+- **İl sınırları:** `data/geo/iller.geojson`, © OpenStreetMap katkıcıları, [geoBoundaries](https://www.geoboundaries.org/) aracılığıyla. Koordinatlar yuvarlandı, bölge adı eklendi. Bu dosya [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) ile paylaşılır.
 - **ENTSO-E:** Saatlik yük verisi yalnızca model kurulurken kullanılır ve depoda bulunmaz. İndirenler [ENTSO-E kullanım koşullarına](https://www.entsoe.eu/about/legal-and-regulatory/disclaimer) uymalıdır.
 
 Bu bağımsız bir çalışmadır; adı geçen kurumlarla bağlantısı yoktur ve onlar tarafından onaylanmamıştır. Sonuçlar resmî değerlendirme değildir; işletme, yatırım veya güvenlik kararlarında kullanılmamalıdır.
