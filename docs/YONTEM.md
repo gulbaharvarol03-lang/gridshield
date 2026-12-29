@@ -6,13 +6,17 @@
 |---|---|---|
 | ENTSO-E Power Statistics | Türkiye saatlik yükü | Ocak 2016 - Temmuz 2019 |
 | Ember | Aylık üretim ve talep; yıllık kurulu güç | 2018 - Kasım 2026; 2015 - 2025 |
+| TEİAŞ, [İSO Enerji Masası bültenlerinden](https://www.iso.org.tr/iso-enerji-masasi/docs/enerji-verileri-temmuz-2025.pdf) | Aylık en yüksek anlık talep ve günlük tüketim | 2025'in bütün ayları, Haziran ve Ağustos 2024 |
 | NASA POWER | Sekiz noktada saatlik sıcaklık, rüzgâr, güneş | 2006 - 2025 |
 
-Open Power System Data Türkiye'yi içermez. EPİAŞ üyelik, ENTSO-E API'si kişisel anahtar istediği için kullanılmadı. Güncel saatlik yük bulunmadığından talebin saatlik biçimi 2017-2018'den, düzeyi 2025'ten gelir.
+Open Power System Data Türkiye'yi içermez. EPİAŞ üyelik, ENTSO-E API'si kişisel anahtar istediği için kullanılmadı. Güncel saatlik yük bulunmadığından talebin saatlik biçimi 2016-2018'den, düzeyi 2025'ten gelir; zirveler TEİAŞ'ın yayımladığı aylık değerlere göre ayarlanır.
 
 ## Hesap
 
-1. **Talep:** Saat, gün türü, bayram, mevsim ve sıcaklıkla doğrusal regresyon. Isıtma ve soğutma duyarlılığı 2022-2024 aylık talebine göre artırıldı (soğutma x1,23, ısıtma x1,34).
+1. **Talep:** Saat, gün türü, bayram, mevsim ve sıcaklıkla doğrusal regresyon. Günün tüketim biçimi mevsimle değişir. Binalar yavaş ısındığı için son iki günün sıcaklığı da hesaba katılır.
+   - Isıtma ve soğutma duyarlılığı 2022-2024 aylık talebine göre artırıldı (soğutma x1,13, ısıtma x1,08).
+   - Gün içi iniş çıkış 2018'den sonra değiştiği için ölçülen aylık zirvelere göre büyütüldü.
+   - Hissedilen sıcaklık (anlık ile son iki günün ortası) 33 °C'yi geçince soğutma talebi artmaz. Bu sınır 2023-2025 zirvelerine bakılarak seçildi; arayüzden kapatılabilir.
 2. **Rüzgâr ve güneş:** Hava verisinden kapasite faktörü. 2024-2025'te ölçülen fazla tahmin (rüzgâr %5,6, güneş %14,5) simülasyonda düşülür.
 3. **Hidrolik:** 2018-2025'ten rastgele bir su yılı seçilir. Haftalık su, haftanın en zor saatlerine dağıtılır.
 4. **Kömür ve gaz:** Rastgele arıza ve onarım, mevsimlik bakım ve sıcakta güç kaybı düşülür.
@@ -53,16 +57,20 @@ Varsayımlar: güneşin %50'si İç Anadolu, %20'si Güneydoğu, %15'i Ege, %15'
 
 | Ne? | Sonuç |
 |---|---|
-| Saatlik talep, 2019 (modele gösterilmedi) | %3,8 hata; geçen yılı kopyalamak %5,1 |
-| Aylık talep dağılımı, 2025 | %1,2 hata |
-| 28 Temmuz 2025 14.00, rekor saat | Model 58,7 GW, gerçekleşen 59 GW |
-| 2025'in en yüksek saati | Model 63,1 GW (23 Temmuz), gerçekleşen 59 GW |
-| En yüksek günlük tüketim, 23 Temmuz 2025 | Model 1.271 GWh, gerçekleşen 1.211 GWh |
+| Saatlik talep, 2019 (modele gösterilmedi) | %4,0 hata; geçen yılı kopyalamak %5,1 |
+| Aylık talep dağılımı, 2025 | %1,1 hata |
+| Aylık zirve talep, 14 ay (sınanan ay ayarda kullanılmadı) | %2,3 ortalama hata; en kötüsü Haziran 2025, %8,3 fazla |
+| Yılın zirvesi, 2023 / 2024 / 2025 | Model 54,7 / 57,1 / 60,0 GW; gerçekleşen 54 / 58 / 59,5 GW |
+| 23 Temmuz 2025, en sıcak gün | Model 60,0 GW, gerçekleşen 57,8 GW: hâlâ %3,7 fazla |
+| 28 Temmuz 2025, rekor günü | Model 58,8 GW, gerçekleşen 59,5 GW |
+| Günlük tüketim, 23 Temmuz 2025 | Model 1.254 GWh, gerçekleşen 1.211 GWh |
 | 2025 benzetimi | Kesinti yok; yıllık kömür + gaz üretimi Ember'e %5'ten yakın |
+
+Önceki talep modeli 23 Temmuz'u 63,1 GW buluyor, kış zirvelerini ise %6-8 düşük gösteriyordu. Yenisi iki hatayı da belirgin biçimde azaltır; karşılığında 2019 saatlik hatası %3,8'den %4,0'a çıkar. Yıllık zirveler bağımsız bir sınama değildir: klima sınırı onlara bakılarak seçildi. TEİAŞ'ın aylık zirveleri anlık değerdir, saatlik ortalamadan biraz yüksektir. 2023 zirvesi, Ember'in 2024 değeri ve artış oranından hesaplandı.
 
 2025 benzetimi rüzgâr, güneş ve talep düzeyi için bağımsız bir sınama değildir; bunlar kısmen 2025 verisiyle ayarlandı. Model kömürü gazdan önce çalıştırdığı için kömür payını yüksek bulur; bu, toplam açığı etkilemez.
 
-Rekorların kaynağı: [Ember](https://ember-energy.org/tr/analizler/artan-sogutma-tuketimi-gunes-enerjisi-ve-esneklik-cozumleri-ile-karsilanabilir/turkiyede-sogutma-kaynakli-elektrik-tuketimi-artiy) (saatlik), [NTV](https://www.ntv.com.tr/ekonomi/asir-sicaklar-nedeniyle-gunluk-elektrik-tuketiminde-rekor-kirildi,67jt6AkeZUCNsSGZSUfVdw) (günlük, TEİAŞ verisi).
+Rekorların kaynağı: TEİAŞ aylık zirveleri (İSO bültenleri), [Ember 2024](https://ember-energy.org/tr/analizler/gunes-2024-yilindaki-puant-talep-artisinin-ucte-ikisini-karsiladi/), [Ember 2025](https://ember-energy.org/tr/analizler/artan-sogutma-tuketimi-gunes-enerjisi-ve-esneklik-cozumleri-ile-karsilanabilir/turkiyede-sogutma-kaynakli-elektrik-tuketimi-artiy) (saatlik), [NTV](https://www.ntv.com.tr/ekonomi/asir-sicaklar-nedeniyle-gunluk-elektrik-tuketiminde-rekor-kirildi,67jt6AkeZUCNsSGZSUfVdw) (23 Temmuz, TEİAŞ verisi).
 
 ## Varsayımlar
 
@@ -83,6 +91,7 @@ Aşağıdakiler ölçüm değil, proje varsayımıdır (`gridshield/simulate.py`
 
 ## Sınırlar
 
+- 33 °C üstünde talebin nasıl davrandığını gösteren gün azdır. +5 °C gibi senaryolar ölçülen aralığın dışına çıkar; sıcak dalgası sonuçları klima sınırı açık ve kapalı birlikte okunmalıdır.
 - Ana modelde Türkiye tek nokta sayılır; hat sınırları yalnızca bölgesel hesapta vardır. Tek tek hat arızası, bölge içi kısıt, frekans ve gerilim sorunları görülmez.
 - Bölgesel hesap 2016 hat ve santral dağılımını kullanır; sonradan yapılan hat ve santraller payları değiştirmiş olabilir. Akış yalnızca kapasiteyle sınırlıdır, elektriğin hatlara fiziksel dağılımı hesaplanmaz; bu, açığı küçük gösterebilir. Barajlar ulusal ihtiyaca göre çalışır, bölgesel darboğaza göre yeniden ayarlanmaz; bu ise açığı büyütebilir.
 - Hava yılı ile su yılı ayrı seçilir; sıcak ve kurak yılların birlikte gelme eğilimi yalnızca senaryoyla verilir.

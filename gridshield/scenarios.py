@@ -26,9 +26,9 @@ def main():
     _, bt = backtest()
     print(bt.round(2).to_string())
     rows = {n: run(s).summary() for n, s in PRESETS.items()}
-    # Talep modeli en sıcak günleri yaklaşık %5-7 fazla bulabiliyor: sonuç buna ne kadar duyarlı?
+    # 33 °C üstünde az ölçüm var: klima talebi sınıra dayanmayıp artmayı sürdürürse ne olur?
     for n in (HEAT.name, COMBINED.name):
-        rows[f"{n} (talep %7 düşük)"] = run(with_changes(PRESETS[n], demand_growth=-0.07)).summary()
+        rows[f"{n} (klima sınırı yok)"] = run(with_changes(PRESETS[n], cooling_limit=False)).summary()
     table = pd.DataFrame(rows).T
     print(table.round(3).to_string())
     (OUT / "scenarios.json").write_text(

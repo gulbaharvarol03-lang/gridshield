@@ -81,6 +81,9 @@ def controls(name):
                          pd.Timestamp("2025-12-31"), format="DD.MM.YYYY", key=k("start"))
     days = e.slider("Süre (gün)", 1, 60, p.event_days, key=k("days"))
     temp = e.slider("Sıcaklık farkı (°C)", -10.0, 10.0, float(p.event_temp), 0.5, "%.1f", key=k("temp"))
+    limit = e.toggle("Klima talebi sınıra dayansın", True, key=k("limit"),
+                     help="Açıkken, hissedilen sıcaklık 33 °C'yi geçince talep artmaz: klimalar zaten tam güçte sayılır. "
+                          "2023-2025 zirveleri bunu gösteriyor ama ölçüm az. Kapatınca daha kötümser sonucu görürsün.")
     wind = pct(e, "Rüzgâr üretimi", "wind", 0, 100, p.event_wind)
     sun = pct(e, "Güneş üretimi", "sun", 0, 100, p.event_sun)
     gas = pct(e, "Devre dışı gaz santrali", "gas", 0, 100, p.gas_loss)
@@ -100,7 +103,7 @@ def controls(name):
     sadd = m.slider("Ek güneş (GW)", 0.0, 60.0, float(p.solar_add_gw), 5.0, key=k("sadd"))
     wadd = m.slider("Ek rüzgâr (GW)", 0.0, 40.0, float(p.wind_add_gw), 5.0, key=k("wadd"))
     return Scenario(name, growth, flat, warm, hydro, sadd, wadd, bat, hrs, dr, drh,
-                    start.strftime("%m-%d"), days, temp, wind, sun, gas, coal, imp)
+                    start.strftime("%m-%d"), days, temp, wind, sun, gas, coal, imp, limit)
 
 
 def dispatch_chart(r, trial, first):
@@ -359,7 +362,9 @@ def trust_tab():
     st.dataframe(pd.DataFrame([
         ("Saatlik talep, Ocak-Temmuz 2019", f"%{tr(h['test_mape'], 1)} hata", f"Geçen yılı kopyalasaydık %{tr(h['naive_mape'], 1)}"),
         ("Aylık talep dağılımı, 2025", f"%{tr(d['monthly_mape'], 1)} hata", "Yıllık toplam bilinerek"),
-        ("Zirve talep, 2025", f"{tr(d['peak_model_gw'], 1)} GW", "Gerçekleşen 59 GW: model en sıcak günleri fazla buluyor"),
+        ("Zirve talep, 2025", f"{tr(d['peak_model_gw'], 1)} GW", f"Gerçekleşen {tr(d['peak_teias_gw'], 1)} GW (TEİAŞ, 28 Temmuz)"),
+        ("Aylık zirve talep, 14 ay", f"%{tr(v['peaks']['monthly_mape_held_out'], 1)} hata",
+         f"Sınanan ay ayarda kullanılmadı; en kötüsü Haziran 2025, %{tr(v['peaks']['monthly_error_pct']['2025-06'], 1)} fazla"),
         ("Aylık rüzgâr, 2024-2025", f"%{tr(w['monthly_mape'], 1)} hata", f"%{tr(w['total_bias_pct'], 1)} fazla; simülasyonda düzeltildi"),
         ("Aylık güneş, 2024-2025", f"%{tr(s['monthly_mape'], 1)} hata", f"%{tr(s['total_bias_pct'], 1)} fazla; simülasyonda düzeltildi"),
     ], columns=["Ne sınandı?", "Sonuç", "Not"]), hide_index=True)
@@ -367,10 +372,11 @@ def trust_tab():
 **Sonuçları okurken**
 - Model bir kesinti tahmini değil, senaryoları karşılaştırma aracıdır.
 - "Bölgeler" dışındaki sekmelerde Türkiye tek nokta sayılır, hat sınırları görülmez.
+- Aşırı sıcakta klima talebinin sınıra dayandığı az sayıda güne bakılarak bulundu. Sıcak dalgasını iki türlü de dene: soldaki "Klima talebi sınıra dayansın" düğmesi.
 - Santral arıza, bakım ve sıcaklık kaybı oranları ölçüm değil, proje varsayımıdır.
 - Su, haftanın en zor saatlerine yayılır. Açık bu yüzden küçük ama uzun görünebilir; kesinti saatinden çok GWh değerine bakın.
 
-Kaynaklar: ENTSO-E Power Statistics, Ember, NASA POWER; bölgeler için Peker, Kocaman ve Kara (2018), WRI, geoBoundaries. Ayrıntılar `docs/YONTEM.md` dosyasında.""")
+Kaynaklar: ENTSO-E Power Statistics, Ember, NASA POWER, TEİAŞ (İSO Enerji Masası bültenleri); bölgeler için Peker, Kocaman ve Kara (2018), WRI, geoBoundaries. Ayrıntılar `docs/YONTEM.md` dosyasında.""")
 
 
 st.set_page_config("GridShield", ":material/bolt:", layout="wide")

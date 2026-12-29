@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .data import OUT
-from .demand import DemandModel, load_inputs, local_index, year_slice
+from .demand import FEEL_LIMIT, DemandModel, load_inputs, local_index, year_slice
 from .supply import WIND_POINTS, hydro_months, solar_cf, wind_cf
 
 BASE_YEAR = 2025
@@ -52,6 +52,7 @@ class Scenario:
     gas_loss: float = 0.0
     coal_loss: float = 0.0
     import_loss: float = 0.0
+    cooling_limit: bool = True     # aşırı sıcakta klima talebi sınıra dayanır mı
 
 
 @dataclass
@@ -105,10 +106,10 @@ def load_system():
     weather, monthly, yearly = load_inputs()
     p = json.loads((OUT / "params.json").read_text())
     v = json.loads((OUT / "validation.json").read_text())
-    model = DemandModel(p["demand_coef"], p["k_cool"], p["k_heat"])
+    model = DemandModel(p["demand_coef"], p["k_cool"], p["k_heat"], p["swing"])
     idx = local_index(BASE_YEAR)
     slices = {y: year_slice(weather, y) for y in WEATHER_YEARS}
-    base = model.shape(idx, slices[BASE_YEAR]["temp"].to_numpy())
+    base = model.shape(idx, slices[BASE_YEAR]["temp"].to_numpy(float))
     cap = yearly.loc[BASE_YEAR]
     # Ember'de jeotermal kapasitesi eksik göründüğünden sabit üretim aylık enerjiden alınır
     days = pd.Series(idx.days_in_month, index=idx.month).groupby(level=0).first()
@@ -207,7 +208,8 @@ def prepare(sc, draws=5, seed=7, weather_years=WEATHER_YEARS, hydro_year=None):
     for y in weather_years:
         w = s["weather"][y]
         temp = w["temp"].to_numpy(float) + sc.warming + sc.event_temp * event
-        shape = s["model"].shape(idx, temp) * s["gw_per_unit"]
+        limit = FEEL_LIMIT if sc.cooling_limit else np.inf
+        shape = s["model"].shape(idx, temp, limit) * s["gw_per_unit"]
         demand.append(shape * (1 + sc.demand_growth) + sc.flat_load_gw)
         wcf = wind_cf(s["wind_p"], w[[f"wind_{n}" for n in WIND_POINTS]].to_numpy(float))
         wind.append(s["wind_fix"] * wcf * np.where(event, sc.event_wind, 1))

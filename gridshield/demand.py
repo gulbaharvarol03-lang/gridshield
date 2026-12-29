@@ -1,16 +1,20 @@
 """Saatlik talep modeli: takvim + ısıtma + soğutma.
 
-2017-2018 ENTSO-E saatlik yüküyle kurulur. Yük, o yılın Ember yıllık talebine bölünerek
+2016-2018 ENTSO-E saatlik yüküyle kurulur. Yük, o yılın Ember yıllık talebine bölünerek
 boyutsuzlaştırılır; böylece model başka yılların talep düzeyine ölçeklenebilir.
 """
 import numpy as np
 import pandas as pd
+from scipy.signal import lfilter
 
 from .data import OUT
 
 HOURS = 8760
+MEMORY_HOURS = 48   # binaların ısı belleği
+FEEL_LIMIT = 33.0   # °C; üstünde klimalar tam güçtedir, talep artmaz (2023-2025 zirvelerinden)
 # Dinî bayramlar (arife dahil): ilk gün, gün sayısı
-FEASTS = [("2017-06-24", 4), ("2017-08-31", 5), ("2018-06-14", 4), ("2018-08-20", 5),
+FEASTS = [("2016-07-04", 4), ("2016-09-11", 5),
+          ("2017-06-24", 4), ("2017-08-31", 5), ("2018-06-14", 4), ("2018-08-20", 5),
           ("2019-06-03", 4), ("2019-08-10", 5), ("2022-05-01", 4), ("2022-07-08", 5),
           ("2023-04-20", 4), ("2023-06-27", 5), ("2024-04-09", 4), ("2024-06-15", 5),
           ("2025-03-29", 4), ("2025-06-05", 5)]
@@ -31,25 +35,24 @@ def calendar_features(idx):
     dow = np.asarray(idx.day_of_week)
     kind = np.where(feast, 3, np.where(fixed | (dow == 6), 2, np.where(dow == 5, 1, 0)))
     hour = np.asarray(idx.hour)
-    x = np.zeros((len(idx), 72 + 4 + 2))
-    x[np.arange(len(idx)), np.minimum(kind, 2) * 24 + hour] = 1
-    x[:, 72] = feast & (hour < 8)
-    x[:, 73] = feast & (hour >= 8) & (hour < 18)
-    x[:, 74] = feast & (hour >= 18)
-    x[:, 75] = dow == 0  # pazartesi
+    by_kind = np.eye(72)[np.minimum(kind, 2) * 24 + hour]
+    special = np.stack([feast & (hour < 8), feast & (hour >= 8) & (hour < 18), feast & (hour >= 18), dow == 0], axis=1)
+    # Günün tüketim biçimi mevsimle değişir (kışın akşam, yazın öğleden sonra)
     angle = 2 * np.pi * np.asarray(idx.day_of_year) / 365.25
-    x[:, 76], x[:, 77] = np.sin(angle), np.cos(angle)
-    return x
+    by_hour = np.eye(24)[hour]
+    return np.hstack([by_kind, special, by_hour * np.sin(angle)[:, None], by_hour * np.cos(angle)[:, None]])
 
 
-def thermal_features(temp, hour):
-    """Eşik üstü/altı dereceler; binaların ısıl gecikmesi için 24 saatlik ortalama da katılır."""
-    c = np.cumsum(np.concatenate([np.repeat(temp[:1], 24), temp]))
-    slow = (c[24:] - c[:-24]) / 24
+def thermal_features(temp, hour, limit=FEEL_LIMIT):
+    """Eşik üstü/altı dereceler; binalar yavaş ısındığı için son iki günün sıcaklığı da katılır."""
+    keep = np.exp(-1 / MEMORY_HOURS)
+    slow = lfilter([1 - keep], [1, -keep], temp, zi=[keep * temp[0]])[0]
     feel = 0.5 * temp + 0.5 * slow
-    blocks = [(hour < 8), (hour >= 8) & (hour < 18), (hour >= 18)]
-    cool = np.stack([np.maximum(feel - t, 0) * b for t in (18, 24) for b in blocks], axis=1)
-    heat = np.stack([np.maximum(15 - feel, 0) * b for b in blocks], axis=1)
+    t = 2 * np.pi * hour / 24
+    waves = [np.ones(len(hour)), np.sin(t), np.cos(t), np.sin(2 * t), np.cos(2 * t)]
+    hot = np.minimum(feel, limit)
+    cool = np.stack([np.maximum(hot - k, 0) * w for k in (18, 24) for w in waves], axis=1)
+    heat = np.stack([np.maximum(15 - feel, 0) * w for w in waves], axis=1)
     return cool, heat
 
 
@@ -77,27 +80,32 @@ def year_slice(weather, year):
 
 
 class DemandModel:
-    def __init__(self, coef, k_cool=1.0, k_heat=1.0):
+    def __init__(self, coef, k_cool=1.0, k_heat=1.0, swing=(1.0, 0.0)):
         self.coef, self.k_cool, self.k_heat = np.asarray(coef), k_cool, k_heat
+        self.swing = swing  # gün içi iniş çıkışın çarpanı: ortalama, kış-yaz farkı
 
     @classmethod
-    def fit(cls, load, weather, yearly, years=(2017, 2018)):
+    def fit(cls, load, weather, yearly, years):
         xs, ys = [], []
         for y in years:
-            part = load[load.index.year == y]
-            part = part[part.index.isin(weather.index)]
-            xs.append(cls._design(part.index, weather["temp"].reindex(part.index).to_numpy()))
-            ys.append(part.to_numpy() / (yearly.loc[y, "demand_twh"] * 1e6 / HOURS))
+            idx = local_index(y)
+            obs = load.reindex(idx).to_numpy()
+            ok = ~np.isnan(obs)
+            xs.append(np.hstack(cls._design(idx, year_slice(weather, y)["temp"].to_numpy(float)))[ok])
+            ys.append(obs[ok] / (yearly.loc[y, "demand_twh"] * 1e6 / HOURS))
         coef, *_ = np.linalg.lstsq(np.vstack(xs), np.concatenate(ys), rcond=None)
         return cls(coef)
 
     @staticmethod
-    def _design(idx, temp):
-        cool, heat = thermal_features(temp, np.asarray(idx.hour))
-        return np.hstack([calendar_features(idx), cool, heat])
+    def _design(idx, temp, limit=FEEL_LIMIT):
+        return (calendar_features(idx), *thermal_features(temp, np.asarray(idx.hour), limit))
 
-    def shape(self, idx, temp):
-        """Boyutsuz yük (yıllık ortalama yaklaşık 1)."""
-        x = self._design(idx, temp)
-        return (x[:, :78] @ self.coef[:78] + self.k_cool * (x[:, 78:84] @ self.coef[78:84])
-                + self.k_heat * (x[:, 84:] @ self.coef[84:]))
+    def shape(self, idx, temp, limit=FEEL_LIMIT):
+        """Boyutsuz yük (yıllık ortalama yaklaşık 1). `idx` tam günlerden oluşmalıdır."""
+        parts = self._design(idx, temp, limit)
+        a, b = np.cumsum([p.shape[1] for p in parts])[:2]
+        load = (parts[0] @ self.coef[:a] + self.k_cool * (parts[1] @ self.coef[a:b])
+                + self.k_heat * (parts[2] @ self.coef[b:])).reshape(-1, 24)
+        day = load.mean(axis=1, keepdims=True)
+        season = np.cos(2 * np.pi * (np.asarray(idx.day_of_year)[::24] - 15) / 365)
+        return (day + (self.swing[0] + self.swing[1] * season)[:, None] * (load - day)).ravel()

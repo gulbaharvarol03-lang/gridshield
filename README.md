@@ -31,17 +31,22 @@ Sayılar tahmin değil, senaryolar arası karşılaştırma içindir.
 | Senaryo | Kesinti görülen deneme | Ortalama açık (GWh/yıl) | En büyük açık (GW) |
 |---|---|---|---|
 | Bugünkü sistem | %0 | 0 | 0 |
-| Aşırı sıcak dalgası (+5 °C, 14 gün) | %11 | 3,9 | 3,9 |
-| Kuraklık (su %40 az) | %7 | 0,9 | 2,2 |
-| Kış gaz kesintisi (gazın yarısı, -5 °C) | %21 | 18,3 | 4,7 |
+| Aşırı sıcak dalgası (+5 °C, 14 gün) | %4 | 0,4 | 2,2 |
+| Kuraklık (su %40 az) | %11 | 1,0 | 2,2 |
+| Kış gaz kesintisi (gazın yarısı, -5 °C) | %39 | 53 | 6,6 |
 | Rüzgârsız ve kapalı kış | %0 | 0 | 0 |
-| Talep sıçraması (+%15 ve 2 GW) | %90 | 329 | 8,3 |
-| Birleşik yaz krizi | %100 | 1.396 | 14,8 |
-| Birleşik kriz + önlemler | %79 | 476 | 11,7 |
+| Talep sıçraması (+%15 ve 2 GW) | %93 | 374 | 8,4 |
+| Birleşik yaz krizi | %100 | 1.417 | 13,3 |
+| Birleşik kriz + önlemler | %87 | 465 | 12,1 |
 
-Sıcak dalgasındaki açığın neredeyse tamamı 2025 havasından gelir: zaten rekor sıcak geçen bir temmuza 5 °C daha eklenir. Diğer yıllarda aynı dalga çok az kesinti üretir ya da hiç üretmez.
+Sıcak dalgasındaki açığın neredeyse tamamı 2025 havasından gelir: zaten rekor sıcak geçen bir temmuza 5 °C daha eklenir. Diğer yıllarda aynı dalga neredeyse hiç kesinti üretmez.
 
-Sonuçlar talep düzeyine çok duyarlıdır: talep %7 düşük alınırsa sıcak dalgasındaki kesinti tamamen kaybolur, birleşik krizdeki açık 499 GWh'ye iner. Talep modeli en sıcak günleri fazla bulduğu için sıcak dalgası sonuçları kötümser tarafta sayılmalıdır.
+**Sıcak dalgasında belirsizlik büyüktür.** Model, hissedilen sıcaklık 33 °C'yi geçince klimaların tam güce ulaştığını ve talebin artmadığını varsayar. 2023-2025 zirveleri bunu destekler, ama bu kadar sıcak gün azdır. Talep artmayı sürdürürse sonuç şöyle değişir:
+
+| Klima sınırı yoksa | Kesinti görülen deneme | Ortalama açık (GWh/yıl) | En büyük açık (GW) |
+|---|---|---|---|
+| Aşırı sıcak dalgası | %32 | 24,5 | 6,6 |
+| Birleşik yaz krizi | %100 | 1.723 | 17,6 |
 
 ### Hangi önlem işe yarar?
 
@@ -49,10 +54,11 @@ Sonuçlar talep düzeyine çok duyarlıdır: talep %7 düşük alınırsa sıcak
 
 | Kriz | Batarya | Güneş | Rüzgâr | Talep azaltma |
 |---|---|---|---|---|
-| Aşırı sıcak dalgası | %76 | %78 | %68 | %85 |
-| Kış gaz kesintisi | %45 | %25 | %72 | %66 |
-| Talep sıçraması | %35 | %38 | %51 | %56 |
-| Birleşik yaz krizi | %4 | %22 | %19 | %18 |
+| Aşırı sıcak dalgası | %100 | %74 | %84 | %100 |
+| Aşırı sıcak dalgası, klima sınırı yok | %43 | %56 | %51 | %59 |
+| Kış gaz kesintisi | %60 | %30 | %65 | %59 |
+| Talep sıçraması | %43 | %40 | %55 | %59 |
+| Birleşik yaz krizi | %5 | %20 | %18 | %18 |
 
 Batarya 4 saatlik, talep azaltma günde en çok 4 saatliktir. Eşit güç eşit maliyet demek değildir; maliyet aşağıda. Uygulamadaki "Hangi önlem işe yarar?" sekmesi aynı karşılaştırmayı istediğin senaryo için yapar.
 
@@ -62,10 +68,11 @@ Yılda 200 milyon dolar harcandığında açıktaki azalma. Aralık, pahalı ve 
 
 | Kriz | Batarya | Güneş | Rüzgâr | Talep azaltma* |
 |---|---|---|---|---|
-| Aşırı sıcak dalgası | %66-69 | %52-78 | %22-31 | %10 |
-| Kış gaz kesintisi | %35-37 | %15-26 | %26-35 | %0 |
-| Talep sıçraması | %27-29 | %23-38 | %17-23 | %7 |
-| Birleşik yaz krizi | %3 | %12-22 | %5-7 | %3 |
+| Aşırı sıcak dalgası | %100 | %52-75 | %32-43 | %21 |
+| Aşırı sıcak dalgası, klima sınırı yok | %35-37 | %35-57 | %17-23 | %8 |
+| Kış gaz kesintisi | %42-46 | %17-30 | %22-30 | %0 |
+| Talep sıçraması | %34-36 | %24-40 | %18-25 | %7 |
+| Birleşik yaz krizi | %4 | %11-21 | %5-7 | %3 |
 
 *TEİAŞ'ın 2026 ihale koşullarıyla ve o yaz alınan 0,87 GW ile sınırlıdır: yalnızca temmuz-eylül, 18.00-22.00. Bu yüzden bütçenin çoğu harcanmaz.
 
@@ -78,9 +85,9 @@ Güneş ve rüzgâr ayrıca yıl boyunca gaz tasarrufu sağlar; tutarı uygulama
 | Durum | Toplam açık (GWh/yıl) | Hatlar yüzünden | En çok etkilenen |
 |---|---|---|---|
 | Bugünkü sistem | 0 | 0 | - |
-| Aşırı sıcak dalgası | 3,9 | 0 | Bütün bölgeler |
-| Bugünkü sistem, temmuzda 14 gün Marmara'daki kömür ve gazın yarısı yok | 1,8 | 1,3 | Marmara |
-| Aynısı, dörtte üçü yok | 67,8 | 50,5 | Marmara |
+| Aşırı sıcak dalgası | 0,4 | 0 | Bütün bölgeler |
+| Bugünkü sistem, temmuzda 14 gün Marmara'daki kömür ve gazın yarısı yok | 1,6 | 0,7 | Marmara |
+| Aynısı, dörtte üçü yok | 74,5 | 50,0 | Marmara |
 
 Bu bir yer tahmini değildir: hat verisi 2016'dan kalmadır, güneşin bölgelere dağılımı varsayımdır.
 
