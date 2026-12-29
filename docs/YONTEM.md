@@ -20,6 +20,22 @@ Open Power System Data Türkiye'yi içermez. EPİAŞ üyelik, ENTSO-E API'si ki�
 
 Bütün senaryolar aynı rastgele arızaları kullanır; aradaki fark şanstan değil senaryodan gelir.
 
+## Eşit bütçe hesabı
+
+`gridshield/costs.py`, yıllık bütçeyi her önleme ayrı ayrı harcar ve kalan açığı bulur. Yatırım, %8 finansman maliyetiyle yıllık taksite çevrilir.
+
+| Önlem | Ucuz | Pahalı | Ömür | 1 GW'ın yıllık maliyeti |
+|---|---|---|---|---|
+| Güneş | 420 $/kW, bakım dahil (Ember, Türkiye) | 667 $/kW + %2 bakım (IRENA, dünya 2025) | 25 yıl | 39-76 milyon $ |
+| Rüzgâr | 976 $/kW + %2 bakım (IRENA, dünya 2025) | 1.400 $/kW + %2 bakım (Ember, Türkiye) | 25 yıl | 111-159 milyon $ |
+| Batarya | 125 $/kWh + %2 bakım (Ember, ABD ve Çin dışı) | 140 $/kWh + %2 bakım (IRENA, dünya 2025) | 20 yıl | 61-68 milyon $ (4 saat) |
+
+- **Talep azaltma:** [TEİAŞ'ın 2 Mart 2026 şartnamesi](https://www.teias.gov.tr/haberler/talep-tarafi-katilimi-hizmeti-hakkinda-bkh2). Temmuz-eylül, 18.00-22.00, pazar ve resmî tatil hariç, en çok 35 gün. Kapasite bedeli 7.000 TL/MW/saat, en az 20 gün ödenir. Çağrı ücreti 0 ile 6.750 TL/MWh ([azami fiyat limitinin](https://www.epias.com.tr/tum-duyurular/piyasa-duyurulari/elektrik/dgp/gun-oncesi-piyasasinda-ve-dengeleme-guc-piyasasinda-azami-fiyat-limitinin-4-500-tl-mwh-belirlenmesine-iliskin-kurul-karari/) 1,5 katı) arasındadır. Miktar, 2026 yazında [alınan 873,5 MW](https://www.enerjiuzmanlari.org.tr/dergi/teoriden-pratige-turkiyede-talep-tarafi-esnekliginin-ilk-uygulamasi/) ya da TEİAŞ'ın üst sınırı olan 4.500 MW'tır. En kötü günlerin önceden bilindiği varsayılır.
+- **Gaz tasarrufu:** Modelde azalan gaz üretimi x [BOTAŞ santral tarifesi](https://www.botas.gov.tr/uploads/dosyaYoneticisi/139364-4-nisan_2026_tarife.pdf) (1,69 TL/kWh, KDV ve ÖTV hariç) / %50 santral verimi. Bütçeden düşülmez.
+- **Kur:** 47,86 TL/$, Temmuz-Eylül 2026 ortalaması.
+- **Proje varsayımları:** Güneş ve rüzgârın %2 bakım oranı, %50 gaz santrali verimi.
+- Ember'in Türkiye raporundaki girdiler, aynı rapordaki birim maliyetleri tam vermiyor (güneşte 43 yerine 26-31 $/MWh). Bu yüzden tek kaynağa güvenilmedi, aralık kullanıldı.
+
 ## Bölgesel hesap
 
 `gridshield/regions.py`, ulusal modelin saatlik sonucunu yedi bölgeye paylaştırır ve bölgeler arası hatların yetip yetmediğine bakar.
@@ -73,4 +89,4 @@ Aşağıdakiler ölçüm değil, proje varsayımıdır (`gridshield/simulate.py`
 - Barajlardan kriz anında fazladan su bırakılması hesaba katılmaz; bu, uzun krizlerde açığı büyütür.
 - Su en zor saatlere yayıldığı için açık küçük ama uzun görünebilir. Kesinti saatinden çok GWh değeri anlamlıdır.
 - Talep azaltma günün ilk açık saatinden başlar; en kötü saate saklanmaz. Ertelenen tüketimin sonradan geri gelmesi hesaba katılmaz.
-- Önlem karşılaştırması eşit güce göredir; maliyet, kurulum süresi ve bağlantı kısıtı içermez.
+- Önlem karşılaştırmaları kurulum süresi, arazi ve şebeke bağlantısı kısıtı içermez. Eşit güç görünümünde talep azaltma yılın her saatinde kullanılabilir; eşit bütçede ihale koşullarıyla sınırlıdır.

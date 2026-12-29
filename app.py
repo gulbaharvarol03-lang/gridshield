@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from gridshield.costs import BUDGETS, RESPONSE, RESPONSE_GW, compare_budget
 from gridshield.data import OUT
 from gridshield.measures import MIX, SIZES, compare
 from gridshield.build_regions import GEO
@@ -38,6 +39,11 @@ def simulate(sc):
 @st.cache_data(max_entries=10, show_spinner="Önlemler tek tek deneniyor, birkaç saniye sürer…")
 def compare_measures(sc):
     return compare(sc)
+
+
+@st.cache_data(max_entries=20, show_spinner="Bütçe her önleme ayrı ayrı harcanıyor…")
+def budget_measures(sc, budget, response_gw):
+    return compare_budget(sc, budget, response_gw)
 
 
 @st.cache_data(max_entries=10, show_spinner="Bölgeler ve hatlar hesaplanıyor, birkaç saniye sürer…")
@@ -159,10 +165,64 @@ def result_tab(sc):
 
 
 def measures_tab(sc):
-    before, d = compare_measures(sc)
+    by = st.segmented_control("Neye göre karşılaştırılsın?", ["Eşit güç", "Eşit bütçe"], default="Eşit güç", required=True)
+    (power_view if by == "Eşit güç" else budget_view)(sc)
+
+
+def nothing_to_compare(before):
     if before < 0.05:
         st.info("Bu senaryoda kayda değer bir açık yok, karşılaştıracak bir şey kalmıyor. "
                 "Soldan daha ağır bir kriz seç.", icon=":material/info:")
+        return True
+
+
+def budget_view(sc):
+    c = st.columns(2)
+    budget = c[0].segmented_control("Yıllık bütçe (milyon $)", BUDGETS, default=200, required=True)
+    limit = c[1].selectbox("Bulunabilen talep azaltma", list(RESPONSE_GW), format_func=lambda k: f"{k}: {tr(RESPONSE_GW[k], 1)} GW",
+                           help="Talep azaltma parayla sınırsız alınamaz; katılmaya razı tesis gerekir")
+    before, d = budget_measures(sc, budget, RESPONSE_GW[limit])
+    if nothing_to_compare(before):
+        return
+    d = d.sort_values("azalma_kotu", ascending=False)
+    best, rest = d.iloc[0], d.iloc[1:]
+    rivals = rest[rest.azalma_iyi > best.azalma_kotu - 3].onlem.str.lower().tolist()
+    span = lambda a, b, n=0: tr(a, n) if tr(a, n) == tr(b, n) else f"{tr(min(a, b), n)}-{tr(max(a, b), n)}"
+    if rivals:
+        text = f"kesin bir birinci yok. {best.onlem} ile {' ve '.join(rivals)} arasındaki sıra, gerçek maliyete göre değişir."
+    else:
+        text = f"en etkilisi {best.onlem.lower()}, açığı %{span(best.azalma_iyi, best.azalma_kotu)} azaltıyor."
+    st.markdown(f"**Yılda {tr(budget)} milyon dolarla:** {text}")
+
+    fig = go.Figure()
+    for row in d[::-1].itertuples():
+        fig.add_scatter(x=[row.azalma_kotu, row.azalma_iyi], y=[row.onlem] * 2, mode="lines+markers", showlegend=False,
+                        line=dict(color="#257de0", width=8), marker=dict(size=12, color="#257de0"),
+                        hovertemplate="%%{x:.0f}<extra></extra>")
+        fig.add_annotation(x=row.azalma_iyi, y=row.onlem, text=f"%{span(row.azalma_kotu, row.azalma_iyi)}",
+                           showarrow=False, xanchor="left", xshift=12)
+    style(fig, "Açıktaki azalma (%)", None, 300)
+    fig.update_layout(hovermode="closest")
+    fig.update_xaxes(showgrid=True, gridcolor=GRID, range=[-2, 115], tickvals=[0, 25, 50, 75, 100])
+    fig.update_yaxes(showgrid=False)
+    st.plotly_chart(fig)
+
+    st.dataframe(pd.DataFrame({
+        "Önlem": d.onlem, "Alınan güç (GW)": [span(a, b, 1) for a, b in zip(d.gw_kotu, d.gw_iyi)],
+        "Kalan açık (GWh/yıl)": [span(a, b, 1) for a, b in zip(d.acik_iyi, d.acik_kotu)],
+        "Harcanan (milyon $/yıl)": [span(a, b) for a, b in zip(d.maliyet_iyi, d.maliyet_kotu)],
+        "Gaz tasarrufu (milyon $/yıl)": [span(max(a, 0), max(b, 0)) for a, b in zip(d.yakit_kotu, d.yakit_iyi)],
+    }), hide_index=True)
+    st.markdown(f"""
+- **Aralık neden var?** Aynı önlem için kaynaklar farklı maliyet veriyor. Sol uç pahalı, sağ uç ucuz maliyettir.
+- **Gaz tasarrufu:** Güneş ve rüzgâr yıl boyunca gaz yakmayı azaltır, batarya ve talep azaltma azaltmaz. Tutar bütçeden düşülmez, ayrı gösterilir.
+- **{RESPONSE}** TEİAŞ'ın 2026 ihale koşullarıyla hesaplanır: temmuz-eylül, 18.00-22.00, en çok 35 gün. Kışın ve gündüz işe yaramaz; bütçenin artanı harcanmaz.
+- Şebeke bağlantısı, arazi ve kurulum süresi sınırı yoktur. Sonuçlar yatırım tavsiyesi değildir.""")
+
+
+def power_view(sc):
+    before, d = compare_measures(sc)
+    if nothing_to_compare(before):
         return
     gw = st.segmented_control("Eklenecek güç", SIZES, default=5, format_func=lambda g: f"{g} GW", required=True)
     now = d[d.gw == gw].sort_values("acik_gwh")
@@ -192,7 +252,7 @@ def measures_tab(sc):
     st.dataframe(table.round(0))
     st.markdown(f"""
 - Soldaki krize, varsa oradaki önlemlerin de üstüne eklenir. Batarya {tr(sc.battery_hours)} saatlik, talep azaltma günde en çok {tr(sc.demand_response_hours)} saatliktir.
-- **Eşit güç, eşit maliyet demek değildir.** Tablo hangisinin daha ucuz olduğunu söylemez.
+- **Eşit güç, eşit maliyet demek değildir.** Maliyet için yukarıdan "Eşit bütçe"yi seç.
 - Batarya elektrik üretmez, yalnızca saklar. Bütün gün açık varsa dolacak fazla enerji bulamaz.
 - Güneş ve rüzgâr yıl boyunca enerji üretir; batarya ve talep azaltma yalnızca açık anında devreye girer.""")
 

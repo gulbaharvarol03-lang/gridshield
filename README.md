@@ -54,7 +54,22 @@ Sonuçlar talep düzeyine çok duyarlıdır: talep %7 düşük alınırsa sıcak
 | Talep sıçraması | %35 | %38 | %51 | %56 |
 | Birleşik yaz krizi | %4 | %22 | %19 | %18 |
 
-Batarya 4 saatlik, talep azaltma günde en çok 4 saatliktir. Eşit güç eşit maliyet demek değildir; maliyet hesaba katılmaz. Uygulamadaki "Hangi önlem işe yarar?" sekmesi aynı karşılaştırmayı istediğin senaryo için yapar.
+Batarya 4 saatlik, talep azaltma günde en çok 4 saatliktir. Eşit güç eşit maliyet demek değildir; maliyet aşağıda. Uygulamadaki "Hangi önlem işe yarar?" sekmesi aynı karşılaştırmayı istediğin senaryo için yapar.
+
+### Aynı parayla hangisi?
+
+Yılda 200 milyon dolar harcandığında açıktaki azalma. Aralık, pahalı ve ucuz maliyet arasıdır:
+
+| Kriz | Batarya | Güneş | Rüzgâr | Talep azaltma* |
+|---|---|---|---|---|
+| Aşırı sıcak dalgası | %66-69 | %52-78 | %22-31 | %10 |
+| Kış gaz kesintisi | %35-37 | %15-26 | %26-35 | %0 |
+| Talep sıçraması | %27-29 | %23-38 | %17-23 | %7 |
+| Birleşik yaz krizi | %3 | %12-22 | %5-7 | %3 |
+
+*TEİAŞ'ın 2026 ihale koşullarıyla ve o yaz alınan 0,87 GW ile sınırlıdır: yalnızca temmuz-eylül, 18.00-22.00. Bu yüzden bütçenin çoğu harcanmaz.
+
+Güneş ve rüzgâr ayrıca yıl boyunca gaz tasarrufu sağlar; tutarı uygulamada ayrı gösterilir. Maliyetler genel kaynaklardan alınmıştır, yatırım tavsiyesi değildir.
 
 ### Hangi bölge daha kırılgan?
 
@@ -79,6 +94,7 @@ Kod [MIT lisansı](LICENSE) ile paylaşılır. Bu lisans `data/` klasöründeki 
 - **NASA POWER:** `weather.parquet`, sekiz noktanın verisi birleştirilip ağırlıklandırılarak üretildi. These data were obtained from the NASA Langley Research Center (LaRC) POWER Project funded through the NASA Earth Science/Applied Science Program. [Kaynak gösterme](https://power.larc.nasa.gov/docs/referencing/).
 - **Şebeke:** `regions.json`, Peker, Kocaman ve Kara'nın (2018) [azaltılmış Türkiye şebekesi veri setinden](https://doi.org/10.17632/dv3vjnwwf9.1) (CC BY 4.0) ve kömür santrallerinin yeri için [WRI Global Power Plant Database](https://github.com/wri/global-power-plant-database)'den (CC BY 4.0) bölge toplamlarına indirgenerek üretildi. Ham dosyalar depoda yoktur.
 - **İl sınırları:** `data/geo/iller.geojson`, © OpenStreetMap katkıcıları, [geoBoundaries](https://www.geoboundaries.org/) aracılığıyla. Koordinatlar yuvarlandı, bölge adı eklendi. Bu dosya [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) ile paylaşılır.
+- **Maliyetler:** [Ember, Türkiye](https://ember-energy.org/latest-insights/8-7-billion-coal-subsidy-contradicts-turkiyes-renewable-goals/supporting-materials) ve [Ember, batarya](https://ember-energy.org/latest-insights/how-cheap-is-battery-storage/) (CC BY 4.0); IRENA (2026), [Renewable power generation costs in 2025](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2026/Jul/IRENA_TEC_RPGC_2025_Executive_summary_2026.pdf), © IRENA. Yalnızca tekil sayılar kullanıldı.
 - **ENTSO-E:** Saatlik yük verisi yalnızca model kurulurken kullanılır ve depoda bulunmaz. İndirenler [ENTSO-E kullanım koşullarına](https://www.entsoe.eu/about/legal-and-regulatory/disclaimer) uymalıdır.
 
 Bu bağımsız bir çalışmadır; adı geçen kurumlarla bağlantısı yoktur ve onlar tarafından onaylanmamıştır. Sonuçlar resmî değerlendirme değildir; işletme, yatırım veya güvenlik kararlarında kullanılmamalıdır.
