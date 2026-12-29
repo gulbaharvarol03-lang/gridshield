@@ -206,7 +206,7 @@ def region_map(r, table):
     fig = go.Figure(go.Choropleth(
         geojson=geo, locations=ids, z=[t.yedek_pct[b] for b in of], zmin=0, zmax=200, reversescale=True,
         colorscale=[[0, "#cce3fd"], [0.5, "#84b9f3"], [1, "#519ced"]], marker=dict(line=dict(color="white", width=0.5)),
-        colorbar=dict(title="Yedek (%)", thickness=12, len=0.6, tickvals=[0, 50, 100, 150, 200],
+        colorbar=dict(title=dict(text="Yedek (%)", side="top"), orientation="h", thickness=10, len=0.6, y=0, yanchor="top", tickvals=[0, 50, 100, 150, 200],
                       ticktext=["0", "50", "100", "150", "200+"]),
         customdata=[[b, pct(t.yedek_pct[b]), tr(t.acik_gwh[b], 1)] for b in of],
         hovertemplate="<b>%{customdata[0]}</b><br>En dar saatte yedek: %{customdata[1]}<br>Açık: %{customdata[2]} GWh/yıl<extra></extra>"))
@@ -221,13 +221,13 @@ def region_map(r, table):
         seen.add(full)
     fig.add_scattergeo(lat=g["centre"][:, 0], lon=g["centre"][:, 1], mode="markers+text", hoverinfo="skip", showlegend=False,
                        marker=dict(size=9, color=INK, line=dict(color="white", width=2)),
-                       text=[f"<b>{n} {pct(t.yedek_pct[n])}</b>" for n in g["names"]],
+                       text=[f"<b>{n.removesuffix(' Anadolu') if n != 'İç Anadolu' else n}<br>{pct(t.yedek_pct[n])}</b>" for n in g["names"]],
                        textposition=["bottom center" if n in ("Akdeniz", "Güneydoğu Anadolu") else "top center" for n in g["names"]],
                        textfont=dict(color=INK, size=12))
     fig.update_geos(visible=False, bgcolor="white", projection_type="mercator",
-                    lonaxis_range=[25.4, 45.1], lataxis_range=[35.4, 42.5])
-    fig.update_layout(height=400, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="white", font=dict(color=MUTED, size=13),
-                      legend=dict(orientation="h", y=0, yanchor="top"))
+                    lonaxis_range=[25.4, 45.1], lataxis_range=[35.4, 43.3])
+    fig.update_layout(height=460, margin=dict(l=0, r=0, t=30, b=60), paper_bgcolor="white", font=dict(color=MUTED, size=13),
+                      legend=dict(orientation="h", y=1, yanchor="bottom"))
     return fig
 
 
@@ -253,7 +253,7 @@ def regions_tab(sc):
         st.error(f"Yılda ortalama {tr(total, 1)} GWh açık var. Asıl sorun hatlar değil, ülke genelinde üretimin yetmemesi: "
                  "açık bütün bölgelere yayılıyor.", icon=":material/warning:")
     st.markdown("**Hangi bölge daha kırılgan?** Koyu renk: en dar saatte daha az yedek")
-    st.plotly_chart(region_map(r, t))
+    st.plotly_chart(region_map(r, t), config={"displayModeBar": False})
     w = r.worst
     st.caption(f"Yedek: bölgenin kendi üretimi ve gelen hatların, talebini aşan kısmı. Hatlar en zor saati gösterir: "
                f"{w['time']:%d.%m %H:%M}, {w['weather_year']} havası. İl sınırları © OpenStreetMap katkıcıları, geoBoundaries.")
