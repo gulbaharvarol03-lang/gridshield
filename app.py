@@ -30,6 +30,11 @@ SOURCES = [  # ad, seriler, renk (yığın sırası)
 MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
 
+TRIAL_NAMES = {"hava_yili": "Hava yılı", "kesinti_gwh": "Açık (GWh)", "kesinti_saati": "Açık veren saat",
+               "en_buyuk_acik_gw": "En büyük açık (GW)", "en_uzun_kesinti_saat": "En uzun kesinti (saat)",
+               "gergin_saat": "Yedeği %5'in altındaki saat", "zirve_talep_gw": "Zirve talep (GW)", "talep_twh": "Yıllık talep (TWh)"}
+
+
 def tr(x, digits=0):
     return f"{x:,.{digits}f}".replace(",", " ").replace(".", ",").replace(" ", ".")
 
@@ -67,6 +72,18 @@ def assess_regions(sc, line_use, region, share):
 @st.cache_data
 def provinces():
     return json.loads(GEO.read_text(encoding="utf-8"))
+
+
+def to_csv(df, index=False):
+    """Türkçe Excel'in çift tıklayınca doğru açtığı biçim: noktalı virgülle ayrılır, ondalık virgüldür."""
+    return df.to_csv(index=index, sep=";", decimal=",", date_format="%d.%m.%Y %H:%M").encode("utf-8-sig")
+
+
+def table(df, file, index=False):
+    """Tabloyu ve altında CSV indirme düğmesini gösterir."""
+    st.dataframe(df, hide_index=not index)
+    st.download_button("CSV indir", to_csv(df, index), f"gridshield_{file}.csv", "text/csv", key=f"csv-{file}",
+                       icon=":material/download:", on_click="ignore")
 
 
 def style(fig, title, ytitle, height=380):
@@ -161,8 +178,9 @@ def result_tab(sc):
     with st.expander("Bu haftanın saatlik verisi (GW)"):
         span = slice(first, first + 168)
         hourly = {n: sum(r.series[k][worst, span] for k in keys) for n, keys, _ in SOURCES}
-        st.dataframe(pd.DataFrame({"Talep": r.series["demand"][worst, span], **hourly,
-                                   "Karşılanamayan": r.unserved[worst, span]}, index=r.index[span]).round(2))
+        week = pd.DataFrame({"Talep": r.series["demand"][worst, span], **hourly, "Karşılanamayan": r.unserved[worst, span]}).round(2)
+        week.insert(0, "Saat", r.index[span])
+        table(week, "en_zor_hafta")
 
     left, right = st.columns(2)
     by_year = t.groupby("hava_yili").kesinti_gwh.mean()
@@ -175,8 +193,7 @@ def result_tab(sc):
                            hovertemplate="%{y:.1f} saat<extra></extra>"))
     right.plotly_chart(style(fig, "Yedeğin %5'in altına indiği saatler", "Saat, ortalama"))
     with st.expander("Deneme sonuçları"):
-        st.dataframe(t.round(2), hide_index=True)
-        st.download_button("CSV indir", t.to_csv(index=False).encode("utf-8-sig"), "gridshield_denemeler.csv", "text/csv")
+        table(t.rename(columns=TRIAL_NAMES).round(2), "denemeler")
 
 
 def measures_tab(sc):
@@ -222,12 +239,12 @@ def budget_view(sc):
     fig.update_yaxes(showgrid=False)
     st.plotly_chart(fig)
 
-    st.dataframe(pd.DataFrame({
+    table(pd.DataFrame({
         "Önlem": d.onlem, "Alınan güç (GW)": [span(a, b, 1) for a, b in zip(d.gw_kotu, d.gw_iyi)],
         "Kalan açık (GWh/yıl)": [span(a, b, 1) for a, b in zip(d.acik_iyi, d.acik_kotu)],
         "Harcanan (milyon $/yıl)": [span(a, b) for a, b in zip(d.maliyet_iyi, d.maliyet_kotu)],
         "Gaz tasarrufu (milyon $/yıl)": [span(max(a, 0), max(b, 0)) for a, b in zip(d.yakit_kotu, d.yakit_iyi)],
-    }), hide_index=True)
+    }), "onlemler_butce")
     st.markdown(f"""
 - **Aralık neden var?** Aynı önlem için kaynaklar farklı maliyet veriyor. Sol uç pahalı, sağ uç ucuz maliyettir.
 - **Gaz tasarrufu:** Güneş ve rüzgâr yıl boyunca gaz yakmayı azaltır, batarya ve talep azaltma azaltmaz. Tutar bütçeden düşülmez, ayrı gösterilir.
@@ -261,10 +278,10 @@ def power_view(sc):
     fig.update_yaxes(showgrid=False)
     st.plotly_chart(fig)
 
-    table = d.pivot(index="onlem", columns="gw", values="azalma_pct").loc[now.onlem]
-    table.columns = [f"{g} GW" for g in table.columns]
-    table.index.name = "Açıktaki azalma (%)"
-    st.dataframe(table.round(0))
+    cuts = d.pivot(index="onlem", columns="gw", values="azalma_pct").loc[now.onlem]
+    cuts.columns = [f"{g} GW" for g in cuts.columns]
+    cuts.index.name = "Açıktaki azalma (%)"
+    table(cuts.round(0), "onlemler_guc", index=True)
     st.markdown(f"""
 - Soldaki krize, varsa oradaki önlemlerin de üstüne eklenir. Batarya {tr(sc.battery_hours)} saatlik, talep azaltma günde en çok {tr(sc.demand_response_hours)} saatliktir.
 - **Eşit güç, eşit maliyet demek değildir.** Maliyet için yukarıdan "Eşit bütçe"yi seç.
@@ -332,15 +349,15 @@ def regions_tab(sc):
     w = r.worst
     st.caption(f"Yedek: bölgenin kendi üretimi ve gelen hatların, talebini aşan kısmı. Hatlar en zor saati gösterir: "
                f"{w['time']:%d.%m %H:%M}, {w['weather_year']} havası. İl sınırları © OpenStreetMap katkıcıları, geoBoundaries.")
-    st.dataframe(pd.DataFrame({"Bölge": t.bolge, "Yedek (%)": t.yedek_pct.round(0), "Açık (GWh/yıl)": t.acik_gwh.round(1),
+    table(pd.DataFrame({"Bölge": t.bolge, "Yedek (%)": t.yedek_pct.round(0), "Açık (GWh/yıl)": t.acik_gwh.round(1),
                                "Açık veren saat (yıl ort.)": t.acik_saat.round(1),
-                               "Açık olasılığı (%)": (100 * t.olasilik).round(0)}), hide_index=True)
+                               "Açık olasılığı (%)": (100 * t.olasilik).round(0)}), "bolgeler")
     with st.expander("En zor saatte bölgeler arası akış"):
-        st.dataframe(pd.DataFrame([
+        table(pd.DataFrame([
             (names[a if f >= 0 else b], names[b if f >= 0 else a], round(abs(f), 1), round(m, 1), round(100 * abs(f) / m))
             for (a, b, _), f, m in zip(load_regions()["corridors"], w["flow"], w["limit"])],
             columns=["Nereden", "Nereye", "Akış (GW)", "Sınır (GW)", "Doluluk (%)"])
-            .sort_values("Doluluk (%)", ascending=False), hide_index=True)
+            .sort_values("Doluluk (%)", ascending=False), "bolgeler_arasi_akis")
     st.markdown("""
 - Bu bir yer tahmini değil, **hangi bölgenin hatlara ne kadar bağımlı olduğunun** göstergesidir.
 - Hatlar ve santrallerin bölgelere dağılımı 2016 verisidir; sonradan yapılan hatlar yoktur. Güneşin ve ithalatın dağılımı varsayımdır.
@@ -362,7 +379,8 @@ def compare_tab():
         "Kesinti olasılığı (%)": d.kesinti_olasiligi * 100, "Ortalama açık (GWh/yıl)": d.ort_kesinti_gwh,
         "Kötü yıl açığı, %95 (GWh)": d.p95_kesinti_gwh, "Kesinti saati (yıl ort.)": d.ort_kesinti_saati,
         "En büyük açık (GW)": d.en_buyuk_acik_gw, "Zirve talep (GW)": d.ort_zirve_talep_gw})
-    st.dataframe(show.round(1))
+    show.index.name = "Senaryo"
+    table(show.astype(float).round(1), "senaryolar", index=True)
     st.caption("Hazır ayarların önceden hesaplanmış sonuçlarıdır; soldaki değişiklikler bu tabloya yansımaz.")
 
 
