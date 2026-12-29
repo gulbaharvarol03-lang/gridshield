@@ -1,5 +1,6 @@
 """GridShield arayüzü. Çalıştırma: streamlit run app.py"""
 import json
+import threading
 
 import numpy as np
 import pandas as pd
@@ -33,24 +34,34 @@ def tr(x, digits=0):
     return f"{x:,.{digits}f}".replace(",", " ").replace(".", ",").replace(" ", ".")
 
 
+@st.cache_resource
+def queue():
+    """Ağır hesaplar bütün ziyaretçiler için sırayla yapılır; yoksa sunucunun belleği yetmez."""
+    return threading.Lock()
+
+
 @st.cache_data(max_entries=3, show_spinner="Simülasyon çalışıyor…")
 def simulate(sc):
-    return run(sc)
+    with queue():
+        return run(sc)
 
 
 @st.cache_data(max_entries=10, show_spinner="Önlemler tek tek deneniyor, birkaç saniye sürer…")
 def compare_measures(sc):
-    return compare(sc)
+    with queue():
+        return compare(sc)
 
 
 @st.cache_data(max_entries=20, show_spinner="Bütçe her önleme ayrı ayrı harcanıyor…")
 def budget_measures(sc, budget, response_gw):
-    return compare_budget(sc, budget, response_gw)
+    with queue():
+        return compare_budget(sc, budget, response_gw)
 
 
 @st.cache_data(max_entries=10, show_spinner="Bölgeler ve hatlar hesaplanıyor, birkaç saniye sürer…")
 def assess_regions(sc, line_use, region, share):
-    return assess(sc, line_use, region, share)
+    with queue():
+        return assess(sc, line_use, region, share)
 
 
 @st.cache_data
