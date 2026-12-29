@@ -13,16 +13,18 @@ from gridshield.build_regions import GEO
 from gridshield.regions import LINE_USE, assess, load_regions
 from gridshield.scenarios import PRESETS
 from gridshield.simulate import Scenario, run
+from gridshield.theme import (AMBER, CRITICAL, CSS, FUEL, GRID, INK, MEASURE, MUTED, PANEL, PRESET_ICONS, RESERVE, hero,
+                              verdict)
 
-INK, MUTED, GRID, CRITICAL = "#191919", "#666666", "#e6e6e6", "#dc3c3d"
+CLEAR = "rgba(0,0,0,0)"
 SOURCES = [  # ad, seriler, renk (yığın sırası)
-    ("Jeotermal ve biyokütle", ("firm",), "#008a17"),
-    ("Kömür", ("coal",), "#6a4ce2"),
-    ("Doğal gaz", ("gas",), "#f47230"),
-    ("Hidrolik", ("hydro",), "#257de0"),
-    ("Rüzgâr", ("wind",), "#00b894"),
-    ("Güneş", ("solar",), "#f2a600"),
-    ("İthalat, batarya, talep azaltma", ("import", "battery", "response"), "#ee7fac"),
+    ("Jeotermal ve biyokütle", ("firm",), FUEL["firm"]),
+    ("Kömür", ("coal",), FUEL["coal"]),
+    ("Doğal gaz", ("gas",), FUEL["gas"]),
+    ("Hidrolik", ("hydro",), FUEL["hydro"]),
+    ("Rüzgâr", ("wind",), FUEL["wind"]),
+    ("Güneş", ("solar",), FUEL["solar"]),
+    ("İthalat, batarya, talep azaltma", ("import", "battery", "response"), FUEL["flexible"]),
 ]
 MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
@@ -58,18 +60,19 @@ def provinces():
 
 def style(fig, title, ytitle, height=380):
     fig.update_layout(
-        title=dict(text=title or "", font=dict(size=16, color=INK)), height=height, separators=",.",
-        font=dict(color=MUTED, size=13), plot_bgcolor="white", paper_bgcolor="white",
-        margin=dict(l=10, r=10, t=50, b=10), legend=dict(orientation="h", y=-0.15), hovermode="x unified")
+        title=dict(text=title or "", font=dict(size=16, color=INK), x=0, pad=dict(l=20)), height=height, separators=",.",
+        font=dict(color=MUTED, size=13), plot_bgcolor=CLEAR, paper_bgcolor=CLEAR,
+        hoverlabel=dict(bgcolor=PANEL, bordercolor=GRID, font=dict(color=INK)),
+        margin=dict(l=20, r=24, t=60, b=20), legend=dict(orientation="h", y=-0.15), hovermode="x unified")
     fig.update_yaxes(title=ytitle, gridcolor=GRID, zeroline=False, rangemode="tozero")
     fig.update_xaxes(showgrid=False)
     return fig
 
 
-def controls():
+def controls(name):
     sb = st.sidebar
-    sb.header("Senaryo")
-    name = sb.selectbox("Hazır senaryo", list(PRESETS), index=list(PRESETS).index("Aşırı sıcak dalgası"))
+    sb.header("İnce ayar")
+    sb.caption("Seçtiğin krizin ayrıntılarını buradan değiştir.")
     p = PRESETS[name]
     k = lambda f: f"{name}-{f}"  # hazır senaryo değişince ayarlar onun değerlerine döner
     pct = lambda box, label, f, lo, hi, val, **kw: box.slider(label, lo, hi, round(val * 100), 5, "%d%%", key=k(f), **kw) / 100
@@ -106,7 +109,7 @@ def dispatch_chart(r, trial, first):
     fig = go.Figure()
     for name, keys, color in SOURCES:
         fig.add_scatter(x=x, y=sum(r.series[k][trial, span] for k in keys), name=name, stackgroup="s",
-                        mode="lines", line=dict(width=0), fillcolor=color, hovertemplate="%{y:.1f} GW")
+                        mode="lines", line=dict(width=1, color=PANEL), fillcolor=color, hovertemplate="%{y:.1f} GW")
     fig.add_scatter(x=x, y=r.unserved[trial, span], name="Karşılanamayan talep", stackgroup="s", mode="lines",
                     line=dict(width=0), fillcolor=CRITICAL, hovertemplate="%{y:.1f} GW")
     fig.add_scatter(x=x, y=r.series["demand"][trial, span], name="Talep", mode="lines",
@@ -114,33 +117,31 @@ def dispatch_chart(r, trial, first):
     fig.update_xaxes(tickformat="%d.%m", hoverformat="%d.%m %H:%M", dtick=86400000)
     # Başlık grafiğin dışında: lejant dar ekranda birkaç satıra çıkabiliyor
     style(fig, None, "GW", 520)
-    fig.update_layout(margin=dict(t=10), legend=dict(y=1.02, yanchor="bottom", traceorder="normal"))
+    fig.update_layout(margin=dict(t=24), legend=dict(y=1.02, yanchor="bottom", traceorder="normal"))
     return fig
 
 
 def result_tab(sc):
     r, base = simulate(sc), simulate(Scenario())
     s, b, t = r.summary(), base.summary(), r.trials()
-    n = len(t)
-    if s["kesinti_olasiligi"] == 0:
-        st.success(f"{n} denemenin hiçbirinde talep karşılanamaz duruma düşmedi.", icon=":material/check_circle:")
-    else:
-        st.error(f"{n} denemenin {int((t.kesinti_saati > 0).sum())} tanesinde talebin bir bölümü karşılanamadı.",
-                 icon=":material/warning:")
+    st.html(verdict((t.kesinti_saati > 0).tolist(), t.hava_yili.tolist()))
     cols = st.columns(4)
     cols[0].metric("Kesinti olasılığı", f"%{tr(100 * s['kesinti_olasiligi'])}",
-                   help="Yıl içinde en az bir saat açık veren denemelerin payı")
-    cols[1].metric("Açık (GWh/yıl)", tr(s["ort_kesinti_gwh"], 1), help="Karşılanamayan enerji, denemelerin ortalaması")
-    cols[2].metric("Maks. açık (GW)", tr(s["en_buyuk_acik_gw"], 1), help="Tüm denemelerin en kötü saati")
+                   help="Yıl içinde en az bir saat açık veren denemelerin payı", border=True, height="stretch", icon=":material/power_off:")
+    cols[1].metric("Açık (GWh/yıl)", tr(s["ort_kesinti_gwh"], 1), help="Karşılanamayan enerji, denemelerin ortalaması",
+                   border=True, height="stretch", icon=":material/battery_alert:")
+    cols[2].metric("Maks. açık (GW)", tr(s["en_buyuk_acik_gw"], 1), help="Tüm denemelerin en kötü saati", border=True, height="stretch",
+                   icon=":material/warning:")
     cols[3].metric("Zirve talep (GW)", tr(s["ort_zirve_talep_gw"], 1),
                    f"{tr(s['ort_zirve_talep_gw'] - b['ort_zirve_talep_gw'], 1)}", delta_color="inverse",
-                   help="Denemelerin ortalaması; alttaki fark bugünkü sisteme göre")
+                   help="Denemelerin ortalaması; alttaki fark bugünkü sisteme göre", border=True, height="stretch",
+                   icon=":material/trending_up:")
 
     # En kötü deneme: önce açık, açık yoksa en dar yedek
     worst = int(t.kesinti_gwh.argmax()) if t.kesinti_gwh.max() > 0 else int(r.series["margin"].min(axis=1).argmin())
     hour = int(r.series["margin"][worst].argmin())
     first = min(max(hour // 24 * 24 - 72, 0), 8760 - 168)
-    st.markdown(f"**En zor hafta: talep nasıl karşılandı? ({r.weather_year[worst]} havası)**")
+    st.subheader(f"En zor hafta: talep nasıl karşılandı? ({r.weather_year[worst]} havası)")
     st.plotly_chart(dispatch_chart(r, worst, first))
 
     with st.expander("Bu haftanın saatlik verisi (GW)"):
@@ -151,12 +152,12 @@ def result_tab(sc):
 
     left, right = st.columns(2)
     by_year = t.groupby("hava_yili").kesinti_gwh.mean()
-    fig = go.Figure(go.Bar(x=by_year.index, y=by_year, marker=dict(color="#257de0", cornerradius=4),
+    fig = go.Figure(go.Bar(x=by_year.index, y=by_year, marker=dict(color=CRITICAL, cornerradius=4),
                            hovertemplate="%{y:.1f} GWh<extra></extra>"))
     left.plotly_chart(style(fig, "Hava yılına göre karşılanamayan enerji", "GWh, ortalama"))
     tight = (r.series["margin"] < 0.05 * r.series["demand"]).mean(axis=0)
     by_month = pd.Series(tight).groupby(np.asarray(r.index.month)).sum()
-    fig = go.Figure(go.Bar(x=MONTHS, y=by_month, marker=dict(color="#257de0", cornerradius=4),
+    fig = go.Figure(go.Bar(x=MONTHS, y=by_month, marker=dict(color=AMBER, cornerradius=4),
                            hovertemplate="%{y:.1f} saat<extra></extra>"))
     right.plotly_chart(style(fig, "Yedeğin %5'in altına indiği saatler", "Saat, ortalama"))
     with st.expander("Deneme sonuçları"):
@@ -197,7 +198,7 @@ def budget_view(sc):
     fig = go.Figure()
     for row in d[::-1].itertuples():
         fig.add_scatter(x=[row.azalma_kotu, row.azalma_iyi], y=[row.onlem] * 2, mode="lines+markers", showlegend=False,
-                        line=dict(color="#257de0", width=8), marker=dict(size=12, color="#257de0"),
+                        line=dict(color=MEASURE[row.onlem], width=8), marker=dict(size=13, color=MEASURE[row.onlem]),
                         hovertemplate="%%{x:.0f}<extra></extra>")
         fig.add_annotation(x=row.azalma_iyi, y=row.onlem, text=f"%{span(row.azalma_kotu, row.azalma_iyi)}",
                            showarrow=False, xanchor="left", xshift=12)
@@ -237,7 +238,7 @@ def power_view(sc):
 
     names = ["Önlem yok", *now.onlem[::-1]]
     values = [before, *now.acik_gwh[::-1]]
-    fig = go.Figure(go.Bar(x=values, y=names, orientation="h", marker=dict(color="#257de0", cornerradius=4),
+    fig = go.Figure(go.Bar(x=values, y=names, orientation="h", marker=dict(color=[MEASURE[n] for n in names], cornerradius=4),
                            text=[tr(v, 1) for v in values], textposition="outside", cliponaxis=False,
                            hovertemplate="%{x:.1f} GWh<extra></extra>"))
     style(fig, "Önlemden sonra kalan açık (GWh/yıl)", None, 340)
@@ -265,7 +266,7 @@ def region_map(r, table):
     pct = lambda v: ("-%" if round(v) < 0 else "%") + tr(abs(v))
     fig = go.Figure(go.Choropleth(
         geojson=geo, locations=ids, z=[t.yedek_pct[b] for b in of], zmin=0, zmax=200, reversescale=True,
-        colorscale=[[0, "#cce3fd"], [0.5, "#84b9f3"], [1, "#519ced"]], marker=dict(line=dict(color="white", width=0.5)),
+        colorscale=RESERVE, marker=dict(line=dict(color=PANEL, width=0.7)),
         colorbar=dict(title=dict(text="Yedek (%)", side="top"), orientation="h", thickness=10, len=0.6, y=0, yanchor="top", tickvals=[0, 50, 100, 150, 200],
                       ticktext=["0", "50", "100", "150", "200+"]),
         customdata=[[b, pct(t.yedek_pct[b]), tr(t.acik_gwh[b], 1)] for b in of],
@@ -275,18 +276,18 @@ def region_map(r, table):
         full = abs(flow) > 0.99 * limit
         ends = g["centre"][[a, b]]
         fig.add_scattergeo(lat=ends[:, 0], lon=ends[:, 1], mode="lines", hoverinfo="skip",
-                           line=dict(color=CRITICAL if full else MUTED, width=1 + 1.2 * abs(flow)),
+                           line=dict(color="#ff5a5f" if full else "#c9d4fa", width=1 + 1.2 * abs(flow)),
                            name="Sınıra dayanan hatlar" if full else "Hatlar (kalınlık: akış)",
                            legendgroup=str(full), showlegend=full not in seen)
         seen.add(full)
     fig.add_scattergeo(lat=g["centre"][:, 0], lon=g["centre"][:, 1], mode="markers+text", hoverinfo="skip", showlegend=False,
-                       marker=dict(size=9, color=INK, line=dict(color="white", width=2)),
+                       marker=dict(size=9, color=INK, line=dict(color=PANEL, width=2)),
                        text=[f"<b>{n.removesuffix(' Anadolu') if n != 'İç Anadolu' else n}<br>{pct(t.yedek_pct[n])}</b>" for n in g["names"]],
                        textposition=["bottom center" if n in ("Akdeniz", "Güneydoğu Anadolu") else "top center" for n in g["names"]],
-                       textfont=dict(color=INK, size=12))
-    fig.update_geos(visible=False, bgcolor="white", projection_type="mercator",
+                       textfont=dict(color="#ffffff", size=12, shadow="0 0 4px #0b1126, 0 0 4px #0b1126, 0 0 7px #0b1126"))
+    fig.update_geos(visible=False, bgcolor=CLEAR, projection_type="mercator",
                     lonaxis_range=[25.4, 45.1], lataxis_range=[35.4, 43.3])
-    fig.update_layout(height=460, margin=dict(l=0, r=0, t=30, b=60), paper_bgcolor="white", font=dict(color=MUTED, size=13),
+    fig.update_layout(height=490, margin=dict(l=0, r=0, t=46, b=76), paper_bgcolor=CLEAR, font=dict(color=MUTED, size=13),
                       legend=dict(orientation="h", y=1, yanchor="bottom"))
     return fig
 
@@ -312,7 +313,7 @@ def regions_tab(sc):
     else:
         st.error(f"Yılda ortalama {tr(total, 1)} GWh açık var. Asıl sorun hatlar değil, ülke genelinde üretimin yetmemesi: "
                  "açık bütün bölgelere yayılıyor.", icon=":material/warning:")
-    st.markdown("**Hangi bölge daha kırılgan?** Koyu renk: en dar saatte daha az yedek")
+    st.markdown("**Hangi bölge daha kırılgan?** Parlayan bölgenin en dar saatte yedeği daha az")
     st.plotly_chart(region_map(r, t), config={"displayModeBar": False})
     w = r.worst
     st.caption(f"Yedek: bölgenin kendi üretimi ve gelen hatların, talebini aşan kısmı. Hatlar en zor saati gösterir: "
@@ -335,7 +336,7 @@ def regions_tab(sc):
 def compare_tab():
     d = pd.DataFrame(json.loads((OUT / "scenarios.json").read_text(encoding="utf-8"))).T
     o = d.ort_kesinti_gwh.iloc[::-1]
-    fig = go.Figure(go.Bar(x=o, y=o.index, orientation="h", marker=dict(color="#257de0", cornerradius=4),
+    fig = go.Figure(go.Bar(x=o, y=o.index, orientation="h", marker=dict(color=AMBER, cornerradius=4),
                            text=[tr(v, 1) for v in o], textposition="outside", cliponaxis=False,
                            hovertemplate="%{x:.1f} GWh<extra></extra>"))
     style(fig, "Yılda ortalama karşılanamayan enerji (GWh)", None, 440)
@@ -373,10 +374,12 @@ Kaynaklar: ENTSO-E Power Statistics, Ember, NASA POWER; bölgeler için Peker, K
 
 
 st.set_page_config("GridShield", ":material/bolt:", layout="wide")
-st.title("GridShield")
-st.write("Türkiye elektrik şebekesi sıcak dalgasına, kuraklığa veya yakıt kesintisine dayanır mı? "
-         "Senaryoyu soldan seç; 20 yılın gerçek havası ve rastgele santral arızalarıyla 100 kez denensin.")
-scenario = controls()
+st.html(CSS)
+top = st.container()  # manzara senaryoya bağlı; seçimlerden sonra doldurulur
+preset = st.pills("Hangi krizi deneyelim?", list(PRESETS), default="Aşırı sıcak dalgası", required=True, key="kriz",
+                  format_func=lambda n: f":material/{PRESET_ICONS[n]}: {n}")
+scenario = controls(preset)
+top.html(hero(scenario))
 # Yalnızca açık sekme hesaplanır
 tabs = st.tabs(["Sonuç", "Hangi önlem işe yarar?", "Bölgeler", "Senaryoları karşılaştır", "Modele ne kadar güvenilir?"],
                key="sekme", on_change="rerun")
